@@ -1,0 +1,222 @@
+
+<!-- ============================================================
+     01 · TITLE — the whole system as a live circuit (built by JS: initTitle)
+     ============================================================ -->
+<section class="slide" id="s-title" data-stage="-1">
+  <div class="pg in" style="left:88px;right:auto">UNICC × IITGN CAPSTONE</div>
+  <div class="pg in">AI AND CYBERSECURITY CAPSTONE PROJECT</div>
+  <div style="left:88px;top:250px">
+    <div class="sec in" style="--d:.2s">Subsystem</div>
+    <h1 class="tt" style="font:900 168px/.86 var(--display);text-transform:uppercase;margin-top:22px">
+      <span>Threat</span><span>Retrieval &amp;</span><span class="amb">Matching</span></h1>
+    <p class="in note" style="--d:.9s;margin-top:34px;width:640px;font-size:28px">From public vulnerability feeds to one ranked, labelled answer for Team 3.</p>
+  </div>
+  <svg id="titleSch" viewBox="0 0 960 797" style="right:40px;top:130px;width:960px;height:797px"></svg>
+  <div class="lbl in" style="--d:1.2s;left:88px;bottom:64px;color:var(--dim)">Stage 1 · building the data &nbsp;→&nbsp; Stage 2 · answering a query</div>
+</section>
+
+<!-- ============================================================
+     02 · STAGE 1 — Team 1's public feeds (one click per feed)
+     ============================================================ -->
+<section class="slide" data-stage="0">
+  <div class="hd"><div class="sec">Stage 1 · building the data</div><h2>Public data from <em>Team 1</em></h2></div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <path class="w s s-d" data-s="1" style="--len:700" d="M800 330 C 1040 330, 1040 560, 1250 560"/>
+    <path class="w s s-d" data-s="2" style="--len:700" d="M800 480 C 1040 480, 1040 560, 1250 560"/>
+    <path class="w s s-d" data-s="3" style="--len:700" d="M800 640 C 1040 640, 1040 560, 1250 560"/>
+    <path class="w s s-d" data-s="4" style="--len:700" d="M800 790 C 1040 790, 1040 560, 1250 560"/>
+    <g class="s s-f" data-s="4"><rect class="nd amb" x="1250" y="490" width="330" height="140"/>
+      <text class="t-a" x="1276" y="540" style="font-size:18px;letter-spacing:.14em">TEAM 1</text>
+      <text class="t-big" x="1276" y="600" style="font-size:52px">PUBLIC FEEDS</text></g>
+    <path class="w amb s s-d" data-s="4" style="--len:300" d="M1580 560 L 1832 560"/>
+    <g class="s s-f" data-s="4"><polygon points="1832,550 1850,560 1832,570" fill="var(--amber)"/>
+      <text class="t-d" x="1600" y="600">into our CVE store</text></g>
+    <g fill="var(--bg)" stroke="var(--line)" stroke-width="2">
+      <circle class="s s-f" data-s="1" cx="800" cy="330" r="8"/><circle class="s s-f" data-s="2" cx="800" cy="480" r="8"/>
+      <circle class="s s-f" data-s="3" cx="800" cy="640" r="8"/><circle class="s s-f" data-s="4" cx="800" cy="790" r="8"/></g>
+  </svg>
+  <div class="s s-l" data-s="1" style="left:88px;top:282px;width:680px"><div class="big" style="--fs:72px">NVD</div><div class="note" style="margin-top:4px">CVSS severity scores, CWE classifications, affected CPEs and vulnerability configurations.</div></div>
+  <div class="s s-l" data-s="2" style="left:88px;top:432px;width:680px"><div class="big" style="--fs:72px">CVE List V5</div><div class="note" style="margin-top:4px">Standardized CVE identifiers, vulnerability descriptions and references.</div></div>
+  <div class="s s-l" data-s="3" style="left:88px;top:592px;width:680px"><div class="big" style="--fs:72px">CISA KEV</div><div class="note" style="margin-top:4px">Vulnerabilities confirmed to have been exploited in the wild.</div></div>
+  <div class="s s-l" data-s="4" style="left:88px;top:742px;width:680px"><div class="big" style="--fs:72px">EPSS</div><div class="note" style="margin-top:4px">Probability that a vulnerability will be exploited in the wild within the next 30 days.</div></div>
+</section>
+
+<!-- ============================================================
+     03 · OUR OWN SOURCES — a bus of six sources, one click each
+     ============================================================ -->
+<section class="slide" data-stage="1">
+  <div class="hd"><div class="sec">Stage 1 · building the data</div><h2>We also add <em>our own sources</em></h2></div>
+  <div class="lbl" style="left:150px;top:236px">Source</div>
+  <div class="lbl" style="left:640px;top:236px">What we take</div>
+  <div class="lbl" style="left:1150px;top:236px">Used as</div>
+  <div class="lbl" style="left:1420px;top:236px">Example</div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <line class="w" x1="110" y1="270" x2="110" y2="980"/>
+    <g id="busDots"></g>
+  </svg>
+  <div id="srcRows"></div>
+</section>
+
+<!-- ============================================================
+     04 · THE CVE STORE — counter, searchable share, one real row with provenance
+     ============================================================ -->
+<section class="slide" data-stage="2">
+  <div class="hd"><div class="sec">Stage 1 · building the data</div><h2>One SQLite database: <em>the CVE store</em></h2>
+    <p class="lede">All of this is saved as one SQLite database.</p></div>
+  <div class="in" style="left:88px;top:300px;--d:.3s">
+    <div class="lbl">One row per CVE</div>
+    <div class="big amb" style="--fs:200px;margin-top:6px" data-count="424176">0</div>
+    <div class="note" style="font-size:30px;margin-top:4px">CVEs in the store</div>
+  </div>
+  <div class="s" data-s="1" style="left:88px;top:640px;width:700px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="big" style="--fs:84px" data-count="405013">0</span><span class="lbl">searchable</span></div>
+    <div style="position:relative;height:18px;margin-top:14px;border:1px solid var(--wire)"><div class="fillbar" style="position:absolute;left:0;top:0;bottom:0;width:0;background:var(--amber);transition:width 1.4s var(--ease)" data-w="95.48%"></div></div>
+    <div class="note" style="margin-top:12px">405,013 of 424,176 CVEs are searchable.</div>
+  </div>
+  <!-- one real record (CVE-2017-0144) with the source of each fact wired to it -->
+  <div class="s s-r" data-s="2" style="left:900px;top:286px;width:930px">
+    <div class="lbl" style="margin-bottom:12px">A real row · and the source behind each fact</div>
+    <div id="rowCard"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     05 · KEYWORD INDEX — FTS5: query → words → word index
+     ============================================================ -->
+<section class="slide" data-stage="3">
+  <div class="hd"><div class="sec">Stage 1 · building the data</div><h2>Keyword search: a second database with <em>FTS5</em></h2>
+    <p class="lede"><b class="lt">FTS5</b> is the built-in full text search module of SQLite. It builds a word index so the text can be quickly searched.</p></div>
+  <div class="in" style="left:88px;top:380px;--d:.3s"><div class="lbl">A question</div>
+    <div class="code" style="font-size:40px;margin-top:10px;color:var(--line)" id="ftsQ">"EternalBlue patch status for our servers"</div></div>
+  <div class="s" data-s="1" style="left:88px;top:520px"><div class="lbl">Words after the tokenizer <span class="dim" style="text-transform:none;letter-spacing:0">(Porter2 stemmer; filler words dropped)</span></div>
+    <div id="ftsTok" style="display:flex;gap:18px;margin-top:16px"></div></div>
+  <div class="s" data-s="2" style="left:88px;top:690px;width:1744px">
+    <div class="lbl">The word index: how many documents contain each word</div>
+    <div id="ftsIdx" style="margin-top:14px"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     06 · BM25 — the ranking formula, points for one document, build-time precompute
+     ============================================================ -->
+<section class="slide" data-stage="3">
+  <div class="hd"><div class="sec">Stage 1 · building the data</div><h2>The ranking formula is <em>BM25</em></h2>
+    <p class="lede">It gives more points to rare words.</p></div>
+  <!-- formula -->
+  <div class="in" style="left:88px;top:270px;width:980px;--d:.3s">
+    <div id="bm25f"></div>
+  </div>
+  <div class="s" data-s="1" style="left:88px;top:660px;width:900px">
+    <div class="lbl">8 indexed fields, each with a weight</div>
+    <div id="fieldW" style="margin-top:12px"></div>
+  </div>
+  <!-- points for CVE-2017-0144 -->
+  <div class="s s-r" data-s="2" style="left:1110px;top:262px;width:720px">
+    <div class="lbl">Question “EternalBlue patch status for our servers” · CVE-2017-0144</div>
+    <div id="bmStack" style="margin-top:18px"></div>
+  </div>
+  <!-- precompute flow -->
+  <div class="s" data-s="3" style="left:1110px;top:660px;width:720px">
+    <div class="lbl">Computed once, at build time</div>
+    <svg viewBox="0 0 720 250" style="width:720px;height:250px;margin-top:10px">
+      <rect class="nd" x="0" y="60" width="200" height="110"/><text class="t-l" x="18" y="104">BM25 of every</text><text class="t-l" x="18" y="132">word × document</text>
+      <path class="w amb" d="M200 115 L 262 115"/>
+      <g><rect class="nd amb" x="262" y="60" width="190" height="110"/><text class="t-a" x="280" y="102" style="font-size:20px">numpy files</text><text class="t-big" x="280" y="152" style="font-size:44px">248 MiB</text></g>
+      <path class="w amb" d="M452 115 L 512 115"/>
+      <g><rect class="nd" x="512" y="40" width="200" height="150" rx="0"/>
+        <g stroke="var(--wire)" stroke-width="2">
+          <line x1="530" y1="40" x2="530" y2="28"/><line x1="560" y1="40" x2="560" y2="28"/><line x1="590" y1="40" x2="590" y2="28"/><line x1="620" y1="40" x2="620" y2="28"/><line x1="650" y1="40" x2="650" y2="28"/><line x1="680" y1="40" x2="680" y2="28"/>
+          <line x1="530" y1="190" x2="530" y2="202"/><line x1="560" y1="190" x2="560" y2="202"/><line x1="590" y1="190" x2="590" y2="202"/><line x1="620" y1="190" x2="620" y2="202"/><line x1="650" y1="190" x2="650" y2="202"/><line x1="680" y1="190" x2="680" y2="202"/></g>
+        <text class="t-big" x="556" y="128" style="font-size:52px">RAM</text></g>
+      <text class="t-d" x="712" y="234" text-anchor="end">read when the service starts</text>
+      <circle class="pulse" r="5"><animateMotion dur="1s" repeatCount="indefinite" path="M200 115 L 262 115"/></circle><circle class="pulse" r="5"><animateMotion dur="1s" begin=".5s" repeatCount="indefinite" path="M452 115 L 512 115"/></circle>
+    </svg>
+  </div>
+</section>
+
+<!-- ============================================================
+     07 · MEANING INDEX — text → bge-large → 1,024 numbers → vectors.npy → RAM
+     ============================================================ -->
+<section class="slide" data-stage="4">
+  <div class="hd"><div class="sec">Stage 1 · building the data</div><h2>Meaning search: <em class="ice" style="color:var(--ice)">1,024 numbers</em> per document</h2>
+    <p class="lede">Every CVE and ATT&amp;CK object is turned into a vector of 1,024 numbers.</p></div>
+  <div class="in" style="left:88px;top:270px;width:520px;--d:.3s">
+    <div class="lbl">CVE-2017-0144 · its text</div>
+    <div class="note" style="margin-top:10px;font-size:21px;border-left:2px solid var(--wire);padding-left:18px">Microsoft Corporation Windows SMB. The SMBv1 server in Microsoft Windows Vista SP2; Windows Server 2008 SP2 and R2 SP1; … allows remote attackers to execute arbitrary code via crafted packets …</div>
+  </div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <path class="w ice s s-d" data-s="1" style="--len:200" d="M620 380 L 700 380"/>
+    <g class="s s-f" data-s="1"><rect class="nd ice" x="700" y="320" width="300" height="120"/>
+      <text class="t-d" x="722" y="358">model</text><text class="t-l" x="722" y="400" style="font-size:24px">bge-large-en-v1.5</text></g>
+    <path class="w ice s s-d" data-s="1" style="--len:200" d="M1000 380 L 1080 380"/>
+  </svg>
+  <div class="s s-f" data-s="1" style="left:1080px;top:270px;width:760px">
+    <div class="lbl">The real vector of CVE-2017-0144 · 1,024 numbers (64 × 16)</div>
+    <canvas id="vecCanvas" width="760" height="190" style="margin-top:10px;display:block"></canvas>
+    <div class="code" style="font-size:18px;margin-top:8px;color:var(--ice)">[ −0.0191, −0.0230, −0.0076, 0.0238, … ] &nbsp;<span class="dim">length = 1</span></div>
+  </div>
+  <!-- stack → file → RAM -->
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <g class="s" data-s="2">
+      <g id="vecStack"></g>
+      <text class="t-big" x="88" y="770" style="font-size:96px;fill:var(--ice)">406,840</text>
+      <text class="t-l" x="88" y="810" style="font-size:22px">vectors · every CVE and every ATT&amp;CK object</text>
+    </g>
+    <path class="w ice s s-d" data-s="3" style="--len:300" d="M620 700 L 800 700"/>
+    <g class="s s-f" data-s="3"><path class="nd ice" d="M800 610 L 1010 610 L 1050 650 L 1050 790 L 800 790 Z"/>
+      <text class="t-l" x="822" y="672" style="font-size:24px">vectors.npy</text><text class="t-big" x="822" y="752" style="font-size:64px">1.6 GB</text>
+      <text class="t-d" x="822" y="826">one numpy file</text></g>
+    <path class="w ice s s-d" data-s="4" style="--len:300" d="M1050 700 L 1220 700"/>
+    <g class="s s-f" data-s="4"><rect class="nd ice" x="1220" y="620" width="280" height="160"/>
+      <g stroke="var(--wire)" stroke-width="2"><line x1="1245" y1="620" x2="1245" y2="606"/><line x1="1285" y1="620" x2="1285" y2="606"/><line x1="1325" y1="620" x2="1325" y2="606"/><line x1="1365" y1="620" x2="1365" y2="606"/><line x1="1405" y1="620" x2="1405" y2="606"/><line x1="1445" y1="620" x2="1445" y2="606"/><line x1="1475" y1="620" x2="1475" y2="606"/>
+        <line x1="1245" y1="780" x2="1245" y2="794"/><line x1="1285" y1="780" x2="1285" y2="794"/><line x1="1325" y1="780" x2="1325" y2="794"/><line x1="1365" y1="780" x2="1365" y2="794"/><line x1="1405" y1="780" x2="1405" y2="794"/><line x1="1445" y1="780" x2="1445" y2="794"/><line x1="1475" y1="780" x2="1475" y2="794"/></g>
+      <text class="t-big" x="1300" y="725" style="font-size:64px">RAM</text>
+      <text class="t-d" x="1220" y="830">read from disk into RAM once, at start;</text><text class="t-d" x="1220" y="854">every search uses that copy</text>
+      </g>
+    <circle class="pulse ice s s-f" data-s="4" r="5"><animateMotion dur="1.1s" repeatCount="indefinite" path="M620 700 L 800 700"/></circle>
+    <circle class="pulse ice s s-f" data-s="4" r="5"><animateMotion dur="1.1s" begin=".55s" repeatCount="indefinite" path="M1050 700 L 1220 700"/></circle>
+    <!-- old v1 ghost -->
+    <g class="s s-f" data-s="5" opacity=".9"><rect x="1590" y="640" width="240" height="120" fill="none" stroke="var(--faint)" stroke-dasharray="6 7" stroke-width="1.5"/>
+      <text x="1614" y="690" style="font-size:24px;fill:var(--dim)">Qdrant</text><text x="1614" y="724" style="font-size:16px;fill:var(--faint)">the old v1</text>
+      <line x1="1580" y1="770" x2="1840" y2="630" stroke="var(--red)" stroke-width="3"/>
+      <text x="1590" y="800" style="font-size:16px;fill:var(--red)">not used anymore</text></g>
+  </svg>
+</section>
+
+<!-- ============================================================
+     08 · ATT&CK KNOWLEDGE DATABASE — STIX 2.1 → attack.sqlite, counts, relationship graph
+     ============================================================ -->
+<section class="slide" data-stage="5">
+  <div class="hd"><div class="sec">Stage 1 · the knowledge database</div><h2><em>MITRE ATT&amp;CK</em> Enterprise, version 20.1</h2></div>
+  <div class="in" style="left:88px;top:258px;width:860px;--d:.3s">
+    <div class="note" style="font-size:23px"><b>ATT&amp;CK</b> = Adversarial Tactics, Techniques and Common Knowledge: groups, malware, tools, techniques and how they relate.</div>
+    <div class="url" style="margin-top:8px">github.com/mitre-attack/attack-stix-data · enterprise-attack/enterprise-attack.json</div>
+  </div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <g class="s s-f" data-s="1"><path class="nd" d="M88 420 L 360 420 L 400 460 L 400 600 L 88 600 Z"/>
+      <text class="t-d" x="110" y="462">MITRE publishes</text><text class="t-l" x="110" y="510" style="font-size:24px">STIX 2.1</text><text class="t-d" x="110" y="550">enterprise-attack.json</text></g>
+    <path class="w amb s s-d" data-s="2" style="--len:200" d="M400 510 L 520 510"/>
+    <g class="s s-f" data-s="2"><rect class="nd amb" x="520" y="440" width="300" height="140"/>
+      <text class="t-a" x="544" y="484" style="font-size:18px;letter-spacing:.1em">WE LOAD IT INTO</text><text class="t-big" x="544" y="548" style="font-size:52px">attack.sqlite</text></g>
+  </svg>
+  <div class="s" data-s="1" style="left:88px;top:620px;width:740px"><div class="note" style="font-size:21px"><b>STIX</b> = Structured Threat Information eXpression, a JSON standard for sharing threat data.</div></div>
+  <!-- object counts as one proportional strip -->
+  <div class="s" data-s="3" style="left:88px;top:730px;width:880px">
+    <div style="display:flex;align-items:baseline;gap:18px"><span class="big amb" style="--fs:76px">1,827</span><span class="lbl">searchable objects</span></div>
+    <div id="attStrip" style="margin-top:14px"></div>
+  </div>
+  <div class="s s-f" data-s="4" style="left:1040px;top:250px;width:800px;height:700px">
+    <canvas id="attGraph" width="800" height="580"></canvas>
+    <div style="display:flex;align-items:baseline;gap:18px;margin-top:6px"><span class="big" style="--fs:76px">21,114</span><span class="lbl">relationships</span></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     09 · GAZETTEER — 3,042 names and aliases → ATT&CK IDs
+     ============================================================ -->
+<section class="slide" data-stage="5">
+  <div class="hd"><div class="sec">Stage 1 · building the data</div><h2>Inside it, the <em>gazetteer</em></h2>
+    <p class="lede">A dictionary of every ATT&amp;CK group, malware, tool and technique name plus their aliases. Each name points to its ATT&amp;CK ID.</p></div>
+  <div class="in" style="left:88px;top:420px;--d:.3s"><div class="big amb" style="--fs:180px" data-count="3042">0</div><div class="note" style="font-size:30px">names</div></div>
+  <svg id="gazSvg" viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px"></svg>
+</section>

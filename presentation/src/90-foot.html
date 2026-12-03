@@ -1,0 +1,686 @@
+
+</main></div>
+<div class="counter" id="counter"></div>
+<div class="notes-ov" id="notesOv"></div>
+<div class="edit-hotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">EDIT · E</button>
+<script>
+/* ===========================================
+   REAL DATA embedded at build time
+   VEC: the 1,024 numbers of CVE-2017-0144 (dense build 20261118T022104Z)
+   ATT: a real slice of ATT&CK 'uses' relationships (APT29, Lazarus Group, Wizard Spider)
+   =========================================== */
+const VEC = /*@VEC@*/[];
+const ATT = /*@ATT@*/{nodes:[],edges:[]};
+
+/* ===========================================
+   HELPERS
+   =========================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+const fmt = n => n.toLocaleString('en-US');
+function svgAdd(svg, html) { svg.insertAdjacentHTML('beforeend', html); }
+
+/* syntax colouring for <pre class="j" data-raw> blocks; // starts a comment */
+function colorJSON(pre) {
+  const lines = pre.textContent.split('\n');
+  pre.innerHTML = lines.map(l => {
+    let code = l, cm = '';
+    const ci = l.indexOf('//');
+    if (ci >= 0 && !/https?:$/.test(l.slice(0, ci))) { code = l.slice(0, ci); cm = l.slice(ci); }
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    code = esc(code)
+      .replace(/("(?:[^"\\]|\\.)*")(\s*:)/g, '<span class="k">$1</span>$2')
+      .replace(/:\s*("(?:[^"\\]|\\.)*")/g, (m, s) => m.replace(s, `<span class="x">${s}</span>`))
+      .replace(/\b(true|false|null)\b/g, '<span class="b">$1</span>')
+      .replace(/(?<![\w.-])(-?\d+(?:\.\d+)?)(?![\w-])/g, '<span class="n">$1</span>');
+    return `<span class="ln">${code}${cm ? `<span class="c">${esc(cm)}</span>` : ''}</span>`;
+  }).join('');
+}
+
+/* ===========================================
+   BUILDERS — one per diagram; run once at start
+   =========================================== */
+
+/* 01 / 30 · title schematic: 10 sources → CVE store → 3 indexes → API, with travelling pulses */
+function buildSchematic(svg) {
+  const srcs = ['NVD', 'CVE List V5', 'CISA KEV', 'EPSS', 'Exploit-DB', 'Metasploit', 'nuclei', 'PoC-in-GitHub', 'CWE', 'Wikidata'];
+  let h = ''; const paths = [];
+  srcs.forEach((n, i) => {
+    const y = 60 + i * 72, d = `M150 ${y} C 250 ${y}, 250 400, 330 400`; paths.push(d);
+    h += `<path class="w sch-w" d="${d}" style="--len:420;animation-delay:${.5 + i * .06}s"/>`;
+    h += `<g class="sch-n" style="animation-delay:${.3 + i * .05}s"><circle cx="150" cy="${y}" r="7" fill="var(--bg)" stroke="var(--dim)" stroke-width="1.5"/><text class="t-d" x="134" y="${y + 6}" text-anchor="end">${n}</text></g>`;
+  });
+  [['FTS5 · BM25', '248 MiB numpy', 160], ['vectors.npy', '406,840 × 1,024', 400], ['attack.sqlite', 'ATT&CK 20.1', 640]].forEach(([a, b, y], i) => {
+    const d = `M550 400 C 600 400, 600 ${y}, 650 ${y}`; paths.push(d);
+    h += `<path class="w sch-w" d="${d}" style="--len:400;animation-delay:${1.5 + i * .1}s"/>`;
+    const d2 = `M860 ${y} C 890 ${y}, 890 400, 900 400`; paths.push(d2);
+    h += `<path class="w sch-w" d="${d2}" style="--len:400;animation-delay:${2.1 + i * .1}s"/>`;
+    h += `<g class="sch-n" style="animation-delay:${1.8 + i * .1}s"><rect class="nd" x="650" y="${y - 42}" width="210" height="84"/><text class="t-l" x="668" y="${y - 6}" style="font-size:19px">${a}</text><text class="t-d" x="668" y="${y + 22}" style="font-size:15px">${b}</text></g>`;
+  });
+  h += `<g class="sch-n" style="animation-delay:1.2s"><rect class="nd amb" x="330" y="340" width="220" height="120"/><text class="t-l" x="350" y="388">CVE store</text><text class="t-d" x="350" y="418" style="font-size:15px">424,176 CVEs</text><text class="t-d" x="350" y="440" style="font-size:15px">405,013 searchable</text></g>`;
+  h += `<g class="sch-n" style="animation-delay:2.5s"><rect class="nd amb" x="900" y="320" width="54" height="160"/><text class="t-a" x="927" y="510" text-anchor="middle" style="font-size:15px">API</text></g>`;
+  svg.innerHTML = h;
+  svg._paths = paths;
+}
+function startPulses(svg) {
+  if (svg._pulsing) return; svg._pulsing = true;
+  setTimeout(() => {
+    for (let k = 0; k < 10; k++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('r', '4.5'); c.setAttribute('class', 'pulse');
+      c.innerHTML = `<animateMotion dur="${2.2 + (k % 3) * .5}s" begin="${k * .3}s" repeatCount="indefinite" path="${svg._paths[(k * 3) % svg._paths.length]}"/>`;
+      svg.appendChild(c);
+    }
+  }, 2600);
+}
+
+/* 03 · our own sources */
+function buildSources() {
+  const rows = [
+    ['Exploit-DB', 'gitlab.com/exploit-database/exploitdb', 'Exploit titles', ['nickname', 'exploit text'], 'EternalBlue', 'CVE-2017-0144'],
+    ['Metasploit', 'github.com/rapid7/metasploit-framework', 'Module names <code>file db/modules_metadata_base.json</code>', ['nickname', 'exploit text'], 'BlueKeep', 'CVE-2019-0708'],
+    ['nuclei templates', 'github.com/projectdiscovery/nuclei-templates', 'Template names', ['nickname', 'exploit text'], 'Shellshock', 'CVE-2014-6271'],
+    ['PoC-in-GitHub', 'github.com/nomi-sec/PoC-in-GitHub', 'The list of PoC repositories for each CVE', ['nickname'], 'Zerologon', 'CVE-2020-1472'],
+    ['CWE', 'cwe.mitre.org/data/xml/cwec_latest.xml.zip', 'The weakness names written next to each CVE', ['<span class="no">not a nickname</span>'], 'CWE-89', '“SQL Injection”'],
+    ['Wikidata', 'www.wikidata.org', 'Named vulnerabilities with their CVE IDs', ['nickname'], 'Downfall', 'CVE-2022-40982', 'only Wikidata gave us this one'],
+  ];
+  const box = $('#srcRows'); box.style.cssText = 'left:0;top:0;width:1920px;height:1080px';
+  let dots = '';
+  rows.forEach((r, i) => {
+    const y = 268 + i * 118;
+    const isCwe = r[0] === 'CWE';
+    box.insertAdjacentHTML('beforeend', `<div class="srow s s-l" data-s="${i + 1}" style="top:${y}px">
+      <div><div class="nm">${r[0]}</div><div class="url" style="margin-top:8px">${r[1]}</div></div>
+      <div class="what">${r[2]}</div>
+      <div class="use">${r[3].map(u => `<div>${u}</div>`).join('')}${r[3].includes('exploit text') ? '<div class="dim" style="letter-spacing:.04em;text-transform:none">in the keyword search</div>' : ''}</div>
+      <div class="ex">${r[4]}${isCwe ? `<span class="cve" style="margin-left:14px;color:var(--line)">${r[5]}</span>` : `<span class="to">→</span><span class="cve">${r[5]}</span>`}${r[6] ? `<small>${r[6]}</small>` : ''}</div></div>`);
+    dots += `<circle class="s s-f" data-s="${i + 1}" cx="110" cy="${y + 30}" r="9" fill="var(--amber)" style="filter:drop-shadow(0 0 6px var(--amber))"/>`;
+  });
+  $('#busDots').innerHTML = dots;
+}
+
+/* 04 · one real record */
+function buildRecord() {
+  const r = [
+    ['cve_id', 'CVE-2017-0144', ''],
+    ['published_date', '2017-03-17', ''],
+    ['text', '"The SMBv1 server in Microsoft Windows Vista SP2; …"', ''],
+    ['cisa_kev', 'true', 'kev'],
+    ['epss_score', '0.9923', 'epss'],
+    ['nicknames', '"EternalBlue"', 'exploitdb · metasploit_modules · poc_in_github · wikidata'],
+    ['sources_found', 'nvd · cve_list · kev · epss', 'corroboration_count 4'],
+  ];
+  $('#rowCard').innerHTML = `<div class="rec">${r.map((x, i) => `<div class="r" style="animation-delay:${.1 + i * .09}s"><span class="f">${x[0]}</span><span class="v">${x[1]}</span><span class="p ${x[2] ? '' : 'none'}">${x[2]}</span></div>`).join('')}</div>
+  <div class="note" style="margin-top:16px">For every fact we keep which source said it.</div>`;
+}
+
+/* 05 · tokens and word index */
+function buildFTS() {
+  const toks = [['EternalBlue', 'eternalblu'], ['patch', 'patch'], ['status', 'status'], ['for', 'for', 1], ['our', 'our', 1], ['servers', 'server']];
+  $('#ftsTok').innerHTML = toks.map(t => `<div class="tk ${t[2] ? 'drop' : ''}"><span class="o">${t[0]}</span><span class="t">${t[1]}</span></div>`).join('') +
+    '<div class="note" style="align-self:center;margin-left:16px;font-size:20px">“for” and “our” are filler</div>';
+  const idx = [['eternalblu', 10], ['patch', 14917], ['status', 2773], ['server', 54915]];
+  const L = Math.log10(60000);
+  $('#ftsIdx').innerHTML = idx.map(([w, n]) => `<div class="ix"><span class="w">${w}</span><span class="b"><i class="${n > 1000 ? 'lo' : ''}" data-w="${(Math.log10(n) / L * 100).toFixed(1)}%"></i></span><span class="c ${n > 1000 ? 'lo' : ''}">${fmt(n)}</span></div>`).join('') +
+    '<div class="url" style="margin-top:8px">bar length on a log scale · fewer documents = a rarer word</div>';
+}
+
+/* 06 · BM25 formula, field weights, points stack */
+function buildBM25() {
+  $('#bm25f').innerHTML = `<div class="fbox">
+    <div class="formula" style="font-size:31px">score(D, Q) = <span style="font-size:52px;line-height:0">Σ</span><sub style="font-size:18px;margin-left:-10px;align-self:flex-end">q ∈ Q</sub>
+      <span class="hlq">IDF(q)</span> ·
+      <span class="frac"><span>f(q, D) · (k1 + 1)</span><span>f(q, D) + k1 · (1 − b + b · |D| / avgdl)</span></span></div>
+    <div class="formula" style="font-size:29px;margin-top:22px">IDF(q) = ln <span class="frac"><span>N − <span class="hlq">n(q)</span> + 0.5</span><span><span class="hlq">n(q)</span> + 0.5</span></span>
+      <span class="code" style="font-size:19px;color:var(--dim);margin-left:18px">k1 = 1.2 · b = 0.75 · SQLite FTS5 bm25()</span></div>
+    <div class="fleg"><b>f(q, D)</b><span>how often word q appears in document D, field by field</span><b>n(q)</b><span>how many documents contain q: eternalblu 10, server 54,915</span><b>N · |D| · avgdl</b><span>all documents · this document's length · the average length</span></div></div>`;
+  const fw = [['ids', 50], ['aliases', 8], ['kev_text', 8], ['vendor_product', 2], ['weakness', 2], ['exploit_titles', 2], ['description', 1], ['title', 0.5]];
+  $('#fieldW').innerHTML = fw.map(([f, w]) => `<div class="hb" style="--lw:200px;--vw:60px;--bh:18px;margin:5px 0"><span>${f}</span><span class="tr"><i style="--w:${(w / 50 * 100).toFixed(1)}%"></i></span><span class="v">${w}</span></div>`).join('');
+  $('#bmStack').innerHTML = `
+    <div style="display:flex;height:64px;border:1px solid var(--wire)"><div style="width:${(20 / 23.45 * 100).toFixed(2)}%;background:var(--amber);display:flex;align-items:center;padding-left:16px;font:600 24px var(--mono);color:var(--bg)">eternalblu 20.00</div><div style="flex:1;background:var(--wire);display:flex;align-items:center;justify-content:center;font:500 20px var(--mono);color:var(--line)">3.45</div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px;font:400 18px var(--mono);color:var(--dim)"><span>rare word · from aliases and exploit titles</span><span>server</span></div>
+    <div style="display:flex;align-items:baseline;gap:20px;margin-top:22px"><span class="big amb" style="--fs:96px">23.45</span><span class="note">points</span><span class="big" style="--fs:56px;margin-left:30px">→ rank 1</span></div>`;
+}
+
+/* 07 · the real vector as a 64 × 16 heat strip */
+function drawVector(progress) {
+  const cv = $('#vecCanvas'); if (!cv || !VEC.length) return;
+  const g = cv.getContext('2d'); const cols = 64, rows = 16, cw = cv.width / cols, ch = cv.height / rows;
+  const mx = Math.max(...VEC.map(Math.abs));
+  g.clearRect(0, 0, cv.width, cv.height);
+  const upto = Math.floor(progress * 1024);
+  for (let i = 0; i < 1024; i++) {
+    const c = i % cols, r = Math.floor(i / cols);
+    if (i > upto) { g.strokeStyle = 'rgba(51,80,106,.35)'; g.strokeRect(c * cw + .5, r * ch + .5, cw - 2, ch - 2); continue; }
+    const v = VEC[i] / mx, a = Math.min(1, .12 + Math.abs(v) * 1.4);
+    g.fillStyle = v >= 0 ? `rgba(124,199,255,${a})` : `rgba(255,178,63,${a * .85})`;
+    g.fillRect(c * cw + .5, r * ch + .5, cw - 2, ch - 2);
+  }
+}
+function buildVecStack() {
+  let h = '';
+  for (let i = 0; i < 14; i++) h += `<rect x="${88 + i * 10}" y="${560 + i * 7}" width="420" height="12" fill="var(--bg2)" stroke="var(--ice)" stroke-opacity="${.25 + i * .05}" stroke-width="1"/>`;
+  $('#vecStack').innerHTML = h;
+}
+
+/* 08 · object strip + real relationship graph */
+function buildATT() {
+  const parts = [['groups', 178, 'var(--amber)'], ['software', 842, '#CFE3F2'], ['techniques', 706, 'var(--ice)'], ['mitigations', 44, '#6F8BA3'], ['campaigns', 57, '#E8C27A']];
+  $('#attStrip').innerHTML = `<div class="strip">${parts.map(p => `<i style="--w:${(p[1] / 1827 * 100).toFixed(2)}%;background:${p[2]}"></i>`).join('')}</div>
+    <div class="leg">${parts.map(p => `<span style="--c:${p[2]}"><b>${p[1]}</b> ${p[0]}</span>`).join('')}</div>`;
+}
+function layoutGraph() {
+  /* Fruchterman-Reingold with cooling; the three groups are pinned so the picture is stable */
+  const N = ATT.nodes, idx = {}; N.forEach((n, i) => idx[n.id] = i);
+  const W = 800, H = 580, K = Math.sqrt(W * H / N.length) * .6;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const P = N.map(n => ({ x: 120 + rnd() * (W - 240), y: 100 + rnd() * (H - 200), dx: 0, dy: 0, n }));
+  const pins = { G0016: [190, 170], G0032: [610, 170], G0102: [400, 450] };
+  Object.entries(pins).forEach(([g, [x, y]]) => { const p = P[idx[g]]; if (p) { p.x = x; p.y = y; p.fixed = true; } });
+  const E = ATT.edges.map(([a, b]) => [idx[a], idx[b]]).filter(e => e[0] != null && e[1] != null);
+  let T = 60;
+  for (let it = 0; it < 500; it++) {
+    P.forEach(p => { p.dx = 0; p.dy = 0; });
+    for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+      const a = P[i], b = P[j]; let dx = a.x - b.x, dy = a.y - b.y; const d = Math.max(.01, Math.hypot(dx, dy)), f = K * K / d;
+      a.dx += dx / d * f; a.dy += dy / d * f; b.dx -= dx / d * f; b.dy -= dy / d * f;
+    }
+    E.forEach(([i, j]) => { const a = P[i], b = P[j]; const dx = a.x - b.x, dy = a.y - b.y, d = Math.max(.01, Math.hypot(dx, dy)), f = d * d / K;
+      a.dx -= dx / d * f; a.dy -= dy / d * f; b.dx += dx / d * f; b.dy += dy / d * f; });
+    P.forEach(p => { p.dx += (W / 2 - p.x) * .45; p.dy += (H / 2 - p.y) * .45; });
+    P.forEach(p => { if (p.fixed) return; const d = Math.max(.01, Math.hypot(p.dx, p.dy)), m = Math.min(d, T);
+      p.x = Math.max(40, Math.min(W - 40, p.x + p.dx / d * m)); p.y = Math.max(40, Math.min(H - 40, p.y + p.dy / d * m)); });
+    T *= .985;
+  }
+  return { P, E };
+}
+let GRAPH = null;
+function drawGraph(progress) {
+  const cv = $('#attGraph'); if (!cv || !ATT.nodes.length) return;
+  GRAPH = GRAPH || layoutGraph();
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+  const { P, E } = GRAPH, upto = Math.floor(E.length * progress);
+  g.lineWidth = 1.2;
+  E.slice(0, upto).forEach(([i, j]) => { g.strokeStyle = 'rgba(124,199,255,.35)'; g.beginPath(); g.moveTo(P[i].x, P[i].y); g.lineTo(P[j].x, P[j].y); g.stroke(); });
+  P.forEach(p => {
+    const k = p.n.k, isG = k === 'group';
+    g.fillStyle = isG ? '#FFB23F' : k === 'technique' ? '#7CC7FF' : '#CFE3F2';
+    g.globalAlpha = isG ? 1 : progress > .2 ? .9 : progress * 4;
+    g.beginPath(); g.arc(p.x, p.y, isG ? 10 : 4.5, 0, 7); g.fill();
+    if (isG) { g.font = '600 19px "IBM Plex Mono"'; g.fillText(p.n.name, p.x + 16, p.y + 6); }
+  });
+  g.globalAlpha = 1;
+  g.font = '400 14px "IBM Plex Mono"'; g.fillStyle = '#6F8BA3';
+  g.fillText('a real slice: 3 groups and the software (white) and techniques (blue) they use', 8, 16);
+}
+
+/* 09 · gazetteer cluster around G0016 */
+function buildGazetteer() {
+  const names = ['APT29', 'Cozy Bear', 'NOBELIUM', 'Midnight Blizzard', 'The Dukes', 'CozyDuke', 'UNC2452', 'Dark Halo', 'YTTRIUM', 'IRON HEMLOCK', 'IRON RITUAL', 'NobleBaron', 'SolarStorm', 'Blue Kitsune', 'UNC3524'];
+  let h = '';
+  names.forEach((n, i) => {
+    const y = 300 + i * 44, key = i < 2, st = key ? 1 : 2;
+    h += `<path class="w ${key ? 'amb' : ''} s s-d" data-s="${st}" style="--len:420;stroke-width:${key ? 2.5 : 1.5}" d="M1010 ${y - 6} C 1150 ${y - 6}, 1150 620, 1290 620"/>`;
+    h += `<text class="s s-f" data-s="${st}" x="990" y="${y}" text-anchor="end" style="font-size:${key ? 30 : 22}px;fill:${key ? 'var(--amber)' : 'var(--dim)'}">${n}</text>`;
+  });
+  h += `<g class="in" style="--d:.4s"><rect class="nd amb" x="1290" y="540" width="330" height="160"/><text class="t-d" x="1314" y="580">ATT&amp;CK ID</text>
+    <text class="t-big" x="1314" y="650" style="font-size:72px">G0016</text><text class="t-l" x="1314" y="684" style="font-size:18px">group · APT29</text></g>`;
+  h += `<text class="s s-f" data-s="2" x="1290" y="750" style="font-size:16px;fill:var(--dim)">a real entry: G0016 has 14 aliases</text>`;
+  $('#gazSvg').innerHTML = h;
+}
+
+/* 11 · pipeline_profile bar */
+function buildProfile() {
+  const p = [['technique', 362.23, 'var(--ice)'], ['vector_database', 53.96, 'var(--amber)'], ['citation', .67, '#CFE3F2'], ['exact_match', .09, '#CFE3F2']];
+  $('#profBars').innerHTML = `<div class="prof">${p.map(x => `<i style="width:${x[1] / 417.62 * 100}%;background:${x[2]}"></i>`).join('')}</div>
+    <div class="leg" style="font-size:16px">${p.map(x => `<span style="--c:${x[2]}">${x[0]} <b>${x[1]}</b></span>`).join('')}<span style="--c:transparent">total <b>417.62</b></span></div>`;
+}
+
+/* 13 · sliding n-gram window (animated while the slide is shown) */
+const NG = ['EternalBlue', 'patch', 'status', 'for', 'our', 'servers'];
+function buildNgram() {
+  $('#ngram').innerHTML = `<div class="ng">${NG.map(w => `<span>${w}</span>`).join('')}</div><div class="ngread" id="ngRead"></div>`;
+}
+let ngTimer = null;
+function runNgram(on) {
+  clearInterval(ngTimer); if (!on) return;
+  const win = []; for (let n = 1; n <= 6; n++) for (let i = 0; i + n <= NG.length; i++) win.push([i, n]);
+  let k = 0; const spans = $$('#ngram .ng span'), rd = $('#ngRead');
+  const tick = () => {
+    const [i, n] = win[k % win.length]; const hit = n === 1 && i === 0;
+    spans.forEach((s, j) => { s.classList.toggle('inw', j >= i && j < i + n && !hit); s.classList.toggle('hit', hit && j === 0); });
+    rd.innerHTML = `window <b>${n}</b> word${n > 1 ? 's' : ''} · “${NG.slice(i, i + n).join(' ')}” ${hit ? '<span class="m">→ nickname match</span>' : '<span>→ no match</span>'}`;
+    k++;
+  };
+  tick(); ngTimer = setInterval(tick, 520);
+}
+function buildNickSrc() {
+  $('#nickSrc').innerHTML = `<div class="nsrc">${['Exploit-DB', 'Metasploit', 'PoC-in-GitHub', 'nuclei', 'CVE text and references', 'Wikidata'].map(s => `<span>${s}</span>`).join('')}</div>`;
+}
+
+/* 15 · before / after bars + 99 dots */
+function buildBA() {
+  const m = [['the right CVE first', 56.6, 71.7, '%'], ['in the top 5', 69.7, 79.8, '%'], ['nDCG@10', .617, .751, ''], ['Recall@10', 68.5, 79.1, '%']];
+  $('#baBars').innerHTML = m.map((x, i) => {
+    const sc = x[3] ? 1 : 100, f = v => x[3] ? v.toFixed(1) + '%' : v.toFixed(3);
+    return `<div class="ba s" data-s="${i + 1}"><div class="t"><span>${x[0]}</span><span><small>${f(x[1])} →</small>${f(x[2])}</span></div>
+      <div class="row"><span>before</span><span class="tr b"><i style="--w:${x[1] * sc}%"></i></span></div>
+      <div class="row"><span class="amb">after</span><span class="tr a"><i style="--w:${x[2] * sc}%"></i></span></div></div>`;
+  }).join('');
+  let d = ''; for (let i = 0; i < 99; i++) d += `<i class="${i < 48 ? 'was' : i < 64 ? 'new' : ''}" style="--k:${i - 48}"></i>`;
+  $('#dots99').innerHTML = `<div class="d99">${d}</div>`;
+}
+
+/* 16 · matrix × q animation */
+let mmRAF = null;
+function runMatrix(on) {
+  cancelAnimationFrame(mmRAF); if (!on) return;
+  const cv = $('#mmCanvas'), g = cv.getContext('2d'); const rows = 50, t0 = performance.now();
+  const seed = i => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const frame = t => {
+    const p = ((t - t0) / 2600) % 1, cur = Math.floor(p * rows);
+    g.clearRect(0, 0, cv.width, cv.height);
+    for (let r = 0; r < rows; r++) {
+      const y = r * 8 + 2, act = r === cur, done = r < cur;
+      for (let c = 0; c < 64; c++) { g.fillStyle = act ? `rgba(124,199,255,${.25 + seed(r * 64 + c) * .75})` : `rgba(124,199,255,${.05 + seed(r * 64 + c) * .12})`; g.fillRect(4 + c * 8, y, 6, 5); }
+      if (done || act) { const v = seed(r * 7 + 3); g.fillStyle = `rgba(124,199,255,${.2 + v * .8})`; g.fillRect(795, y, 28 * (.3 + v * .7), 5); }
+    }
+    for (let c = 0; c < 50; c++) { g.fillStyle = `rgba(124,199,255,${.3 + seed(c + 999) * .7})`; g.fillRect(646, c * 8 + 2, 26, 5); }
+    g.strokeStyle = 'rgba(255,178,63,.9)'; g.lineWidth = 1.5; g.strokeRect(2, cur * 8, 516, 9);
+    mmRAF = requestAnimationFrame(frame);
+  };
+  mmRAF = requestAnimationFrame(frame);
+}
+
+/* 17 · RRF: two real ranked lists → merged */
+function buildRRF() {
+  const svg = $('#rrfSvg');
+  const kw = ['CVE-2017-0148', 'CVE-2017-0145', 'CVE-2017-0144', null, 'CVE-2017-0146', 'CVE-2017-0143'];
+  const mn = ['CVE-2017-0143', 'CVE-2017-0144', 'CVE-2017-0145', 'CVE-2017-0146', null, 'CVE-2017-0148'];
+  const kr = {}, mr = {}; kw.forEach((d, i) => d && (kr[d] = i + 1)); mn.forEach((d, i) => d && (mr[d] = i + 1));
+  const fused = Object.keys(kr).map(d => ({ d, a: 1 / (2 + kr[d]), b: .35 / (2 + mr[d]) })).map(x => ({ ...x, s: x.a + x.b })).sort((x, y) => y.s - x.s);
+  const Y = i => 520 + i * 70, short = d => d ? d.replace('CVE-', '') : '';
+  let h = `<text class="rrf-h s s-f" data-s="1" x="88" y="496" fill="var(--amber)">keyword rank</text>
+    <text class="rrf-h s s-f" data-s="2" x="1070" y="496" fill="var(--ice)">meaning rank</text>
+    <text class="rrf-h s s-f" data-s="3" x="580" y="496" fill="var(--line)">merged · score from the formula</text>`;
+  kw.forEach((d, i) => h += `<g class="s s-l" data-s="1"><text x="88" y="${Y(i) + 8}" style="font:500 20px var(--mono);fill:var(--dim)">${i + 1}</text>
+     <text x="124" y="${Y(i) + 8}" style="font:500 24px var(--mono);fill:${d ? 'var(--line)' : 'var(--faint)'}">${d || '…'}</text></g>`);
+  mn.forEach((d, i) => h += `<g class="s s-r" data-s="2"><text x="1070" y="${Y(i) + 8}" style="font:500 20px var(--mono);fill:var(--dim)">${i + 1}</text>
+     <text x="1106" y="${Y(i) + 8}" style="font:500 24px var(--mono);fill:${d ? 'var(--line)' : 'var(--faint)'}">${d || '…'}</text></g>`);
+  fused.forEach((f, i) => {
+    const y = Y(i), ki = kr[f.d] - 1, mi = mr[f.d] - 1;
+    h += `<path class="w amb s s-d" data-s="3" style="--len:300;stroke-width:1.5;opacity:.8" d="M410 ${Y(ki)} C 490 ${Y(ki)}, 500 ${y}, 576 ${y}"/>`;
+    h += `<path class="w ice s s-d" data-s="3" style="--len:300;stroke-width:1.5;opacity:.8" d="M1056 ${Y(mi)} C 1030 ${Y(mi)}, 1020 ${y}, 990 ${y}"/>`;
+    h += `<g class="s s-f" data-s="3"><text x="584" y="${y - 6}" style="font:500 15px var(--mono);fill:var(--dim)">${i + 1} · ${f.d}</text>
+      <rect x="584" y="${y + 2}" width="${f.a * 700}" height="16" fill="var(--amber)"/><rect x="${584 + f.a * 700}" y="${y + 2}" width="${f.b * 700}" height="16" fill="var(--ice)"/>
+      <text x="966" y="${y + 16}" text-anchor="end" style="font:600 20px var(--mono);fill:var(--line)">${f.s.toFixed(4)}</text></g>`;
+  });
+  svg.innerHTML = h;
+}
+
+/* 18 · Lazarus result list + stix_relationships graph */
+function buildATTResults() {
+  const r = [[1, 'attack:G0138', 'Andariel', 'group', '1 · 5', ''], [2, 'attack:S0245', 'BADCALL', 'software', '2 · 28', ''], [3, 'attack:G0032', 'Lazarus Group', 'group', '5 · 1', 'hl'], [4, 'attack:S0181', 'FALLCHILL', 'software', '3 · 13', ''], [5, 'attack:S0694', 'DRATzarus', 'software', '6 · 2', '']];
+  $('#lazList').innerHTML = `<div class="rl h"><span>#</span><span>chunk_id</span><span>name</span><span>kind</span><span>keyword · meaning</span></div>` +
+    r.map(x => `<div class="rl ${x[5]}"><span>${x[0]}</span><span>${x[1]}</span><span class="nmx">${x[2]}</span><span>${x[3]}</span><span>${x[4]}</span></div>`).join('');
+  const t = [['attack:S0260', 'InvisiMole', 'software', 110], ['attack:S0532', 'Lucifer', 'software', 300], ['attack:T1210', 'Exploitation of Remote Services', 'technique', 490]];
+  let h = `<rect class="nd amb" x="10" y="250" width="260" height="100"/><text class="t-d" x="30" y="288">CVE result</text><text class="t-l" x="30" y="326" style="font-size:26px">CVE-2017-0144</text>`;
+  t.forEach(([id, nm, k, y]) => {
+    h += `<path class="w amb" d="M270 300 C 360 300, 360 ${y}, 450 ${y}"/>`;
+    h += `<text x="330" y="${(300 + y) / 2 - 8}" style="font-size:14px;fill:var(--amber)">exploited-by</text>`;
+    h += `<rect class="nd ${k === 'technique' ? 'ice' : ''}" x="450" y="${y - 46}" width="370" height="92"/><text class="t-l" x="470" y="${y - 10}" style="font-size:20px">${id} <tspan style="font-size:15px;fill:var(--dim)">· ${k}</tspan></text><text class="t-d" x="470" y="${y + 22}" style="font-size:16px">${nm}</text>`;
+  });
+  h += `<text x="10" y="570" style="font-size:16px;fill:var(--dim)">"stix_relationships": ["exploited-by:attack:S0260",</text><text x="10" y="594" style="font-size:16px;fill:var(--dim)">   "exploited-by:attack:S0532", "exploited-by:attack:T1210"]</text>`;
+  $('#stixSvg').innerHTML = h;
+}
+
+/* 20 · the five tiers as a signal ladder */
+function buildLadder() {
+  const t = [['EXACT', 'Result’s ID is in the question', 'Use it directly', 320, 'var(--line)', ''],
+    ['STRONG', 'Right at least 95% of the time', 'Safe to act on', 260, 'var(--amber)', ''],
+    ['PARTIAL', 'Right at least 70% of the time', 'Review before acting', 200, 'rgba(255,178,63,.6)', ''],
+    ['WEAK', 'Right at least 30% of the time', 'Show with caution', 140, 'transparent', 'border:2px solid var(--amber)'],
+    ['UNSUPPORTED', 'Below 30%', 'Returned, marked UNSUPPORTED', 80, 'transparent', 'border:2px dashed var(--dim)']];
+  $('#ladder').innerHTML = t.map((x, i) => `<div class="lad s" data-s="${i + 1}" style="left:${i * 350}px;height:600px">
+     <div class="bar" style="--h:${x[3]}px;background:${x[4]};${x[5]}"></div>
+     <div class="nm" style="${i === 4 ? 'font-size:42px' : ''}">${x[0]}</div><div class="ru">${x[1]}</div><div class="ac">${x[2]}</div></div>`).join('');
+}
+
+/* 21 · sigmoid curve + signal weights */
+function buildSigmoid() {
+  let d = ''; for (let k = 0; k <= 100; k++) { const z = -8 + k * .16, x = 88 + k * 7.6, y = 960 - 200 / (1 + Math.exp(-z)); d += (k ? ' L ' : 'M ') + x.toFixed(1) + ' ' + y.toFixed(1); }
+  $('#sigPath').setAttribute('d', d);
+  const w = [['nickname match', 3.55], ['1/keyword rank', 3.06], ['1/final rank', 3.01], ['1/meaning (dense) rank', 1.36], ['in both lists', 1.33], ['ATT&CK name match', 1.21], ['log(question words)', .24], ['meaning (dense) cosine', -.17], ['1/fused rank', -3.79], ['bias b', -4.45]];
+  $('#wBars').innerHTML = w.map(([n, v]) => `<div class="wb"><span>${n}</span><span class="tr"><i class="${v >= 0 ? 'p' : 'n'}" style="--w:${Math.abs(v) / 4.45 * 50}%"></i></span><span class="v">${v > 0 ? '+' : ''}${v.toFixed(2)}</span></div>`).join('');
+}
+
+/* 22 · question sources → 2,396 → × top 10 → 23,679 ; 10 types */
+function buildTraining() {
+  const src = ['ACSC Australia · real advisories', 'NCSC UK · real advisories', 'GitHub advisory database', 'Sigma detection rules', 'Emerging Threats detection rules', 'NVD product data', 'ATT&CK', '4 Team 3 cases'];
+  $('#qSources').innerHTML = src.map((s, i) => `<div class="lr in" style="--d:${.25 + i * .05}s"><span class="i">0${i + 1}</span>${s}</div>`).join('');
+  const types = ['incident narratives', 'CVE IDs', 'nicknames', 'advisory wording', 'detection rule wording', 'product and version', 'noisy text', 'unanswerable', 'confusable sibling CVEs', 'ATT&CK questions'];
+  $('#qTypes').innerHTML = types.map((s, i) => `<div class="lr" style="height:52px"><span class="i">${String(i + 1).padStart(2, '0')}</span>${s}</div>`).join('');
+  let h = '';
+  src.forEach((s, i) => { const y = 408 + i * 56; h += `<path class="w s s-d" data-s="1" style="--len:300" d="M610 ${y} C 690 ${y}, 690 490, 760 490"/>`; });
+  h += `<path class="w amb s s-d" data-s="2" style="--len:200" d="M1090 490 L 1220 490"/>`;
+  h += `<path class="w amb s s-d" data-s="3" style="--len:300" d="M925 600 L 925 750"/><text class="s s-f" data-s="3" x="945" y="690" style="font-size:18px;fill:var(--amber)">× top 10</text>`;
+  $('#trainSvg').innerHTML = h;
+}
+
+/* 23 · the Gemini labelling flow (band widths to scale) */
+function buildSankey() {
+  const S = 480 / 15704, x0 = 560, x1 = 1180, top = 340;
+  const r1 = 11510 * S, r1b = 4194 * S;
+  const tg = [['agreed · same grade', 11201, 'kept', 'var(--amber)', 330], ['one grade apart', 4023, 'kept the lower grade', 'rgba(255,178,63,.55)', 0], ['disagreed · one said 0, the other 2', 480, 'left out', 'var(--red)', 0]];
+  let y = 300; tg.forEach(t => { t[4] = y; y += t[1] * S + 36; });
+  let h = `<g class="s s-f" data-s="1">
+    <rect class="nd" x="88" y="380" width="260" height="110"/><text class="t-d" x="110" y="420">Gemini 3.8 Flash</text><text class="t-big" x="110" y="470" style="font-size:48px">RUN A</text>
+    <rect class="nd" x="88" y="560" width="260" height="110"/><text class="t-d" x="110" y="600">Gemini 3.8 Flash</text><text class="t-big" x="110" y="650" style="font-size:48px">RUN B</text>
+    <path class="w" d="M348 435 C 450 435, 460 500, ${x0} 500"/><path class="w" d="M348 615 C 450 615, 460 560, ${x0} 560"/>
+    <rect x="${x0}" y="${top}" width="40" height="${r1}" fill="var(--line)"/><rect x="${x0}" y="${top + r1}" width="40" height="${r1b}" fill="var(--dim)"/>
+    <text class="t-l" x="${x0 - 14}" y="${top + 40}" text-anchor="end" style="font-size:18px">round 1 · 11,510</text>
+    <text class="t-l" x="${x0 - 14}" y="${top + r1 + 40}" text-anchor="end" style="font-size:18px">round 1b · 4,194</text>
+    <text class="t-big" x="88" y="790" style="font-size:72px">15,704</text><text class="t-d" x="90" y="822">pairs in total = 11,510 + 4,194</text></g>`;
+  let yy = top;
+  tg.forEach((t, i) => {
+    const hgt = t[1] * S, ty = t[4];
+    h += `<g class="s s-f" data-s="${i + 2}"><path d="M${x0 + 40} ${yy} C ${x0 + 330} ${yy}, ${x1 - 290} ${ty}, ${x1} ${ty} L ${x1} ${ty + hgt} C ${x1 - 290} ${ty + hgt}, ${x0 + 330} ${yy + hgt}, ${x0 + 40} ${yy + hgt} Z" fill="${t[3]}" opacity=".35"/>
+      <rect x="${x1}" y="${ty}" width="14" height="${Math.max(hgt, 3)}" fill="${t[3]}"/>
+      <text class="t-big" x="${x1 + 34}" y="${ty + 44}" style="font-size:52px;fill:${i === 2 ? 'var(--red)' : 'var(--line)'}">${fmt(t[1])}</text>
+      <text class="t-l" x="${x1 + 34}" y="${ty + 74}" style="font-size:18px">${t[0]}</text>
+      <text x="${x1 + 34}" y="${ty + 100}" style="font-size:16px;fill:${i === 2 ? 'var(--red)' : 'var(--amber)'}">${t[2]}</text></g>`;
+    yy += hgt;
+  });
+  h += `<g class="s s-f" data-s="5"><line x1="1580" y1="300" x2="1580" y2="960" stroke="var(--wire)"/>
+    <text class="t-big" x="1610" y="380" style="font-size:88px;fill:var(--amber)">88.2%</text><text class="t-l" x="1612" y="414" style="font-size:18px">the 2 runs agreed on</text><text class="t-l" x="1612" y="438" style="font-size:18px">what is relevant</text>
+    <text class="t-big" x="1610" y="580" style="font-size:88px">13,640</text><text class="t-l" x="1612" y="614" style="font-size:18px">judged pairs added</text>
+    <path class="w amb" d="M1612 660 L 1612 740"/><rect class="nd amb" x="1600" y="740" width="232" height="100"/><text class="t-d" x="1618" y="778" style="font-size:15px">then we trained the</text><text class="t-l" x="1618" y="812" style="font-size:20px">logistic regression</text></g>`;
+  $('#sankey').innerHTML = h;
+}
+
+/* 24 · cut-offs on the probability axis, real results placed */
+function buildCutoffs() {
+  const X = p => 160 + p * 1600, ay = 600;
+  const z = [[0, .09, 'UNSUPPORTED', 'transparent', 'var(--dim)', 4, 'below 0.09 · still returned, but marked'],
+    [.09, .41, 'WEAK', 'transparent', 'var(--amber)', 3, '≥ 0.09 · 30% correct'],
+    [.41, .93, 'PARTIAL', 'rgba(255,178,63,.35)', 'var(--amber)', 2, '≥ 0.41 · 70% correct'],
+    [.93, 1, 'STRONG', 'var(--amber)', 'var(--amber)', 1, '≥ 0.93 · 96% correct on 50 dev results']];
+  let h = `<line x1="160" y1="${ay}" x2="1760" y2="${ay}" stroke="var(--line)" stroke-width="2" class="in"/>
+    <text class="in" x="160" y="${ay + 34}" style="font-size:18px;fill:var(--dim)" text-anchor="middle">0</text><text class="in" x="1760" y="${ay + 34}" style="font-size:18px;fill:var(--dim)" text-anchor="middle">1</text>
+    <text class="in" x="160" y="${ay - 130}" style="font-size:17px;fill:var(--dim);letter-spacing:.12em">P(RELEVANT)</text>`;
+  z.forEach(([a, b, n, fill, st, s, note]) => {
+    const w = X(b) - X(a);
+    h += `<g class="s s-f" data-s="${s}"><rect x="${X(a)}" y="${ay - 90}" width="${w}" height="90" fill="${fill}" stroke="${st}" stroke-width="2" ${n === 'UNSUPPORTED' ? 'stroke-dasharray="6 6"' : ''}/>
+      <text x="${X(a) + w / 2}" y="${ay - 34}" text-anchor="middle" style="font-family:var(--display);font-weight:900;font-size:${n === 'UNSUPPORTED' ? 22 : n === 'STRONG' ? 30 : 42}px;fill:${n === 'STRONG' ? 'var(--bg)' : st};${n === 'UNSUPPORTED' ? 'writing-mode:initial' : ''}">${n === 'UNSUPPORTED' ? '' : n}</text>
+      ${a > 0 ? `<line x1="${X(a)}" y1="${ay - 110}" x2="${X(a)}" y2="${ay + 16}" stroke="var(--line)" stroke-width="2"/><text x="${X(a)}" y="${ay + 50}" text-anchor="middle" style="font:600 26px var(--mono);fill:var(--line)">${a}</text>` : ''}</g>`;
+  });
+  // UNSUPPORTED label sits under the axis (its zone is narrow)
+  h += `<g class="s s-f" data-s="4"><text x="${X(.045)}" y="${ay + 96}" text-anchor="middle" style="font-family:var(--display);font-weight:900;font-size:34px;fill:var(--dim)">UNSUPPORTED</text>
+    <text x="${X(.045) - 70}" y="${ay + 126}" style="font-size:17px;fill:var(--dim)">below 0.09 · still returned, but marked</text></g>`;
+  // notes under thresholds
+  h += `<text class="s s-f" data-s="1" x="1760" y="${ay + 124}" text-anchor="end" style="font-size:18px;fill:var(--amber)">STRONG ≥ 0.93 · 96% correct on 50 dev results</text>`;
+  h += `<text class="s s-f" data-s="2" x="${X(.41) + 10}" y="${ay + 84}" style="font-size:18px;fill:var(--amber)">PARTIAL ≥ 0.41 · 70% correct</text>`;
+  h += `<text class="s s-f" data-s="3" x="${X(.09) + 10}" y="${ay + 164}" style="font-size:18px;fill:var(--amber)">WEAK ≥ 0.09 · 30% correct</text>`;
+  // real results for the EternalBlue question
+  const res = [['CVE-2017-0144', .8635, 'PARTIAL', 300], ['CVE-2026-33522', .1205, 'WEAK', 360], ['CVE-2017-0148', .0549, 'UNSUPPORTED', 300]];
+  h += `<text class="s s-f" data-s="5" x="160" y="250" style="font-size:17px;fill:var(--dim);letter-spacing:.06em">LIVE · “EternalBlue patch status for our servers” · composite_score of each result</text>`;
+  res.forEach(([id, p, t, y]) => {
+    h += `<g class="s s-f" data-s="5"><line x1="${X(p)}" y1="${y + 14}" x2="${X(p)}" y2="${ay}" stroke="var(--line)" stroke-dasharray="3 5"/><circle cx="${X(p)}" cy="${ay}" r="9" fill="var(--line)"/>
+      <text x="${X(p)}" y="${y}" text-anchor="${p < .2 ? 'start' : 'middle'}" style="font:500 18px var(--mono);fill:var(--line)">${id} · ${p} · ${t}</text></g>`;
+  });
+  $('#cutSvg').innerHTML = h;
+}
+
+/* 25 · PoC sources fan-out */
+function buildPoC() {
+  const cx = 470, cy = 600;
+  const t = [['GitHub', 'with a token', 330, 1], ['Bluesky', 'signed in with an app password · bsky.social', 520, 2], ['Mastodon', 'with an access token on 5 instances', 710, 3, 'infosec.exchange · defcon.social · chaos.social', 'ioc.exchange · hachyderm.io']];
+  let h = `<g class="in" style="--d:.2s"><rect class="nd amb" x="${cx - 270}" y="${cy - 60}" width="270" height="120"/><text class="t-d" x="${cx - 250}" y="${cy - 18}">one CVE ID</text><text class="t-l" x="${cx - 250}" y="${cy + 22}" style="font-size:26px">CVE-2025-53770</text></g>`;
+  t.forEach(([n, d, y, s, sub, sub2]) => {
+    h += `<g class="s s-f" data-s="${s}"><path class="w amb" d="M${cx} ${cy} C ${cx + 150} ${cy}, ${cx + 150} ${y}, ${cx + 300} ${y}"/>
+      <circle class="pulse" r="5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M${cx} ${cy} C ${cx + 150} ${cy}, ${cx + 150} ${y}, ${cx + 300} ${y}"/></circle>
+      <text class="t-big" x="${cx + 330}" y="${y + 14}" style="font-size:60px">${n}</text>
+      <text x="${cx + 700}" y="${y + 6}" style="font-size:22px;fill:var(--text)">${d}</text>${sub ? `<text x="${cx + 700}" y="${y + 36}" style="font-size:17px;fill:var(--dim)">${sub}</text>` : ''}${sub2 ? `<text x="${cx + 700}" y="${y + 60}" style="font-size:17px;fill:var(--dim)">${sub2}</text>` : ''}</g>`;
+  });
+  h += `<g class="s s-f" data-s="5"><path class="w red w dash" d="M${cx} ${cy} C ${cx + 150} ${cy}, ${cx + 150} 900, ${cx + 300} 900"/>
+    <text class="t-big" x="${cx + 330}" y="914" style="font-size:60px;fill:var(--dim)">X</text><line x1="${cx + 316}" y1="930" x2="${cx + 380}" y2="866" stroke="var(--red)" stroke-width="4"/>
+    <text x="${cx + 420}" y="892" style="font-size:22px;fill:var(--text)">no free API: its search API is paid only, so we removed it</text>
+    <text x="${cx + 420}" y="924" style="font-size:19px;fill:var(--red)">asking for x answers source_not_supported</text></g>`;
+  // own 20 s limit
+  h += `<g class="s s-f" data-s="4"><circle cx="300" cy="850" r="62" fill="none" stroke="var(--wire)" stroke-width="6"/>
+    <circle cx="300" cy="850" r="62" fill="none" stroke="var(--amber)" stroke-width="6" stroke-dasharray="390" stroke-dashoffset="0" transform="rotate(-90 300 850)" class="timer"/>
+    <text class="t-big" x="300" y="866" text-anchor="middle" style="font-size:44px">20 s</text>
+    <text x="300" y="944" text-anchor="middle" style="font-size:17px;fill:var(--dim)">its own limit, separate from the matching</text></g>`;
+  $('#pocSvg').innerHTML = h;
+}
+
+/* 26 · filter rules */
+function buildRules() {
+  const r = [['Archive or release download with <b>no source code</b>', 'binary_only'], ['Password-protected archives · <code>.exe</code> / <code>.dll</code> files', 'binary_only'],
+    ['Decode and run code: <code>exec(base64...)</code>', 'obfuscated_code'], ['<code>curl … | bash</code> · <code>powershell -enc</code> · <code>mshta</code> · <code>rundll32</code>', 'obfuscated_code'],
+    ['Sales words: <code>FUD</code>, <code>private exploit</code>, <code>100% working</code> · Telegram or Discord contacts', 'scam_marketing'], ['Empty repositories', 'empty_repository']];
+  $('#rules').innerHTML = r.map((x, i) => `<div class="rule s s-r" data-s="${i + 2}"><div class="pt">${x[0]}</div><div class="fl">${x[1]}</div></div>`).join('');
+}
+
+/* 27 · dot rows */
+function buildDots() {
+  $$('.dotrow').forEach(d => {
+    const n = +d.dataset.n, c = d.dataset.cls === 'ok' ? 'var(--ok)' : 'var(--red)', alt = d.dataset.alt ? +d.dataset.alt : n;
+    d.innerHTML = Array.from({ length: n }, (_, i) => i < alt ? `<i class="f" style="--c:${c}">${d.dataset.cls === 'ok' ? '' : 'S'}</i>` : `<i style="--c:var(--amber);color:var(--amber)">L</i>`).join('');
+  });
+}
+
+/* 28 · PoC results, score reasons, source statuses */
+function buildPoCRes() {
+  const r = [[1, 'https://github.com/zulloper/cve-poc', 'github', 'HIGH_RELEVANCE_POC_CANDIDATE', 1.0], [2, 'https://github.com/J4ck3LSyN-Gen2/CVE-2025-53770', 'github', 'HIGH_RELEVANCE_POC_CANDIDATE', .85],
+    [3, 'https://github.com/Rabbitbong/OurSharePoint-CVE-2025-53770', 'github', 'POSSIBLE_POC', .6], [4, 'https://bsky.app/profile/thedailytechfeed.com/post/3mq54us7x4e2p', 'bluesky', 'POSSIBLE_POC', .6]];
+  $('#pocRes').innerHTML = `<div class="pr h"><span>#</span><span>url</span><span>source</span><span>confidence_label</span><span>confidence_score</span></div>` +
+    r.map(x => `<div class="pr"><span>${x[0]}</span><span class="u">${x[1]}</span><span>${x[2]}</span><span class="lb ${x[3] === 'POSSIBLE_POC' ? 'p' : ''}">${x[3]}</span><span class="sc"><span class="tr"><i style="--w:${x[4] * 100}%"></i></span>${x[4].toFixed(2)}</span></div>`).join('');
+  const s = [[.35, 'exact requested CVE appears in retrieved source data'], [.25, 'explicit PoC/exploit terminology in source data'], [.25, 'implementation or code evidence (language: Python)'], [.15, 'community validation (≥ 20 stars: 27)']];
+  $('#reasonBar').innerHTML = `<div class="rsn">${s.map(x => `<i style="width:${x[0] * 100}%">+${x[0].toFixed(2)}</i>`).join('')}</div><div class="rsl">${s.map(x => `<span style="width:${x[0] * 100}%">${x[1]}</span>`).join('')}</div>`;
+  const st = [['github', 'partial', 4, 4], ['mastodon', 'partial', 0, 5], ['bluesky', 'success', 4, 1]];
+  $('#srcStat').innerHTML = st.map(x => `<div class="ss"><span class="lt">${x[0]}</span><span class="st ${x[1] === 'success' ? 'ok' : ''}">${x[1]}</span><span>${x[2]} results · ${x[3]} page${x[3] > 1 ? 's' : ''} fetched</span></div>`).join('');
+}
+
+/* 29 · route map */
+function buildRoutes() {
+  const r = [['POST', '/api/v1/threats/match', 'The full matching for Team 3', '<b>0.70 s</b> p95 on the server'],
+    ['POST', '/api/v1/search/hybrid', 'Only the keyword plus meaning list, without labels', 'keyword <b>6.0 ms</b> · dense search <b>25 ms</b><br>query encoding <b>106 ms</b> (p95)'],
+    ['GET', '/api/v1/entities/lookup', 'Exact lookup of a CVE ID, nickname, ATT&CK ID or name', '<b>3 ms</b> p95'],
+    ['POST', '/api/v1/pocs/find', 'The PoC search for one CVE', 'its own <b>20 s</b> deadline'],
+    ['GET', '/api/v1/health', 'The build of every part, and anything degraded', '<b>2 ms</b> p95'],
+    ['GET', '/api/v1/ready', 'Whether the service is ready', '']];
+  $('#routes').innerHTML = r.map((x, i) => `<div class="rt s s-l" data-s="${i + 1}"><span class="m ${x[0] === 'GET' ? 'get' : ''}">${x[0]}</span><span class="p">${x[1]}</span><span class="d">${x[2]}</span><span class="l">${x[3]}</span></div>`).join('');
+}
+
+/* appendix */
+function buildAppendix() {
+  const v = [['Narratives', .791], ['CVE IDs', 1.0], ['Nicknames', .751], ['Advisories', .835], ['Detect. rules', .663], ['Product+ver.', .796], ['Noisy', .658], ['Confusable', .738], ['ATT&CK', .668]];
+  $('#ndcgChart').innerHTML = `<div class="vbars">${v.map(x => `<div class="c"><b>${x[1].toFixed(3)}</b><i style="--h:${x[1] * 270}px"></i></div>`).join('')}</div><div class="vlab">${v.map(x => `<span>${x[0]}</span>`).join('')}</div>`;
+  const sp = [['Dev split', 1489, 'var(--amber)', 'Tuning; every quality number on these slides', '10 query types, from ACSC and NCSC UK advisory narratives to ATT&CK questions'],
+    ['Train split', 920, 'var(--ice)', 'Fitting weights and calibration', 'Same 10 query types'],
+    ['Held-back test split', 2406, '#6F8BA3', 'Final evaluation, used once', 'Answer key only; not run or judged yet']];
+  const T = 4815;
+  $('#splitBar').innerHTML = `<div class="split">${sp.map(x => `<div style="width:${x[1] / T * 100}%;background:${x[2]}">${fmt(x[1])}</div>`).join('')}</div>
+    <div class="splitlab">${sp.map(x => `<div style="width:${x[1] / T * 100}%"><b>${x[0]}</b><br>${x[3]}<br><span class="dim">${x[4]}</span></div>`).join('')}</div>`;
+  const d = [['100.0%', 'CVE-ID queries · Success@1'], ['0.791', 'Incident narratives · nDCG@10'], ['79.8%', 'Nicknames · Success@5'], ['81.8%', 'Advisory and rule wording · Recall@10'], ['58.3%', 'Confusable sibling CVEs · Success@1'], ['0 of 600', 'requests failed · no request times out']];
+  $('#devRes').innerHTML = `<div class="lbl" style="margin-bottom:16px">Today, on the dev split</div><div class="dres">${d.map(x => `<div><div class="big amb" style="--fs:64px">${x[0]}</div><div class="lbl" style="margin-top:6px">${x[1]}</div></div>`).join('')}</div>`;
+  const b = [['Text2TTP: report sentence → ATT&CK (3,539)', 'Recall@10', '0.906', 'Text2TTP fine-tuned pipeline 0.921; Ladder 0.634; MITRE TRAM 0.458 (on their own 1,212-sentence test; ours on the 3,539 released sentences)'],
+    ['CTID KEV: exploited CVE → ATT&CK (419)', 'Hit@1 / Hits@10', '0.267 / 0.730', 'Highest: zero-shot Gemma-4 26B LLM, Hit@1 0.518 (all 419 KEV CVEs). Fixed list of 10 common techniques, no model: 0.375 / 0.795. MiniLM Hits@10 0.578 (45-CVE split)'],
+    ['CTIConnect: CAPEC → ATT&CK (261)', 'Hit@5', '0.529', 'OpenAI text-embedding-3-large RAG 0.845*; + reranker 0.862*; best 0.985*'],
+    ['CTIConnect: report passage → ATT&CK (160)', 'Hit@5', '0.681', '0.790*; + reranker 0.812*; best 0.890*'],
+    ['CTIConnect: weakness → CVE (308)', 'Hit@5', '0.666', '0.845* (linking-task average)'],
+    ['Response time incl. technique search (300 dev questions)', 'p95 latency', '0.70 s', 'target 1.0 s; 300 of 300 HTTP 200']];
+  $('#pubBench').innerHTML = `<div class="pb h"><span>Benchmark (questions)</span><span>Metric</span><span>Our system</span><span>Published systems (same task and metric; test data noted)</span></div>` +
+    b.map(x => `<div class="pb"><span class="b">${x[0]}</span><span class="mt">${x[1]}</span><span class="o">${x[2]}</span><span>${x[3]}</span></div>`).join('');
+}
+
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   → / Space / PageDown: next step, then next slide · ← / PageUp: back
+   Home / End · F: fullscreen · N: full JSON (where available) · E: edit mode
+   =========================================== */
+const RAIL = ['Feeds', 'Sources', 'Store', 'Keyword', 'Meaning', 'ATT&CK', 'API', 'Query', 'Lookup', 'Search', 'Techniques', 'Labels', 'PoC', 'Endpoints'];
+
+class SlidePresentation {
+  constructor() {
+    this.slides = $$('.slide');
+    this.stage = $('#deckStage');
+    this.cur = 0; this.step = 0;
+    this.decorate();
+    this.maxSteps = this.slides.map(s => Math.max(0, ...$$('.s', s).map(e => +e.dataset.s || 0),
+      ...$$('pre[data-hl-s]', s).flatMap(p => p.dataset.hlS.split(';').map(x => +x.split(':')[0]))));
+    this.setupStageScale(); this.setupKeyboardNav(); this.setupTouchNav(); this.setupWheel();
+    const m = location.hash.match(/^#(\d+)(?:\.(\d+))?/);
+    this.go(m ? +m[1] - 1 : 0, m && m[2] ? +m[2] : 0);
+  }
+  /* adds the page number and the where-are-we rail to every pipeline slide */
+  decorate() {
+    const total = this.slides.length;
+    this.slides.forEach((s, i) => {
+      const st = +s.dataset.stage;
+      if (!s.querySelector('.pg')) s.insertAdjacentHTML('beforeend', `<div class="pg"><b>${String(i + 1).padStart(2, '0')}</b> / ${total}</div>`);
+      if (st >= 0) s.insertAdjacentHTML('beforeend', `<div class="rail">${RAIL.map((r, k) => `<span class="${k < st ? 'done' : k === st ? 'now' : ''}">${r}</span>`).join('')}</div>`);
+    });
+  }
+  setupStageScale() {
+    const scale = () => {
+      const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+      this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+    };
+    scale(); addEventListener('resize', scale);
+  }
+  setupKeyboardNav() {
+    document.addEventListener('keydown', e => {
+      if (e.target.isContentEditable) return;
+      const k = e.key;
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); this.next(); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); this.prev(); }
+      else if (k === 'Home') this.go(0, 0);
+      else if (k === 'End') this.go(this.slides.length - 1, 0);
+      else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+      else if (k === 'n' || k === 'N') this.toggleNotes();
+      else if (k === 'Escape') $('#notesOv').classList.remove('show');
+    });
+  }
+  setupTouchNav() {
+    let x0 = null;
+    addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+    addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) dx < 0 ? this.next() : this.prev(); x0 = null; });
+    this.stage.addEventListener('click', e => { if (!document.body.classList.contains('editing') && !e.target.closest('a')) this.next(); });
+  }
+  setupWheel() {
+    let lock = 0;
+    addEventListener('wheel', e => { if ($('#notesOv').classList.contains('show')) return; const t = Date.now(); if (t - lock < 650 || Math.abs(e.deltaY) < 20) return; lock = t; e.deltaY > 0 ? this.next() : this.prev(); }, { passive: true });
+  }
+  toggleNotes() {
+    const n = this.slides[this.cur].querySelector('aside.notes'), ov = $('#notesOv');
+    if (!n) { ov.classList.remove('show'); return; }
+    ov.textContent = n.textContent; ov.classList.toggle('show');
+  }
+  next() { if (this.step < this.maxSteps[this.cur]) this.setStep(this.step + 1); else if (this.cur < this.slides.length - 1) this.go(this.cur + 1, 0); }
+  prev() { if (this.step > 0) this.setStep(this.step - 1); else if (this.cur > 0) this.go(this.cur - 1, this.maxSteps[this.cur - 1]); }
+  go(i, step) {
+    i = Math.max(0, Math.min(i, this.slides.length - 1));
+    const prev = this.slides[this.cur];
+    this.slides.forEach((s, k) => { s.classList.toggle('active', k === i); s.classList.toggle('visible', k === i); });
+    if (prev !== this.slides[i]) this.leave(prev);
+    this.cur = i; $('#notesOv').classList.remove('show');
+    this.enter(this.slides[i]);
+    this.setStep(Math.min(step, this.maxSteps[i]));
+  }
+  setStep(n) {
+    this.step = n; const s = this.slides[this.cur];
+    $$('.s', s).forEach(e => e.classList.toggle('on', (+e.dataset.s || 0) <= n));
+    this.afterStep(s, n);
+    $('#counter').textContent = `${this.cur + 1} / ${this.slides.length}${this.maxSteps[this.cur] ? ` · ${n}/${this.maxSteps[this.cur]}` : ''}`;
+    history.replaceState(null, '', `#${this.cur + 1}.${n}`);
+  }
+  visible(el) { const p = el.closest('.s'); return !p || p.classList.contains('on'); }
+  /* everything that reacts to a step: counters, bars, JSON highlights, typing, animations */
+  afterStep(s, n) {
+    $$('[data-count]', s).forEach(el => {
+      if (!this.visible(el) || el._done) return; el._done = true;
+      const to = +el.dataset.count, t0 = performance.now(), d = 1400;
+      const f = t => { const p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(to * e)); if (p < 1) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    });
+    $$('[data-w]', s).forEach(el => { el.style.width = this.visible(el) ? el.dataset.w : '0'; });
+    $$('pre[data-hl-s]', s).forEach(pre => {
+      const map = Object.fromEntries(pre.dataset.hlS.split(';').map(x => { const [k, v] = x.split(':'); return [+k, v.split('|')]; }));
+      const keys = map[n] || [];
+      $$('.ln', pre).forEach(l => l.classList.toggle('hl', keys.some(k => l.textContent.includes(k))));
+    });
+    $$('pre[data-type]', s).forEach(pre => {
+      if (!this.visible(pre)) { pre.classList.add('typing'); $$('.ln', pre).forEach(l => l.classList.remove('shown')); pre._typed = false; return; }
+      if (pre._typed) return; pre._typed = true; pre.classList.add('typing');
+      $$('.ln', pre).forEach((l, i) => setTimeout(() => l.classList.add('shown'), 40 * i));
+    });
+    // slide-specific
+    const id = this.cur;
+    if ($('#vecCanvas', s) && n >= 1 && !s._vec) { s._vec = 1; const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 1300); drawVector(p); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    if ($('#vecCanvas', s) && n < 1) { s._vec = 0; drawVector(0); }
+    if ($('#attGraph', s) && n >= 4 && !s._g) { s._g = 1; const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / 1800); drawGraph(p); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+    if ($('#attGraph', s) && n < 4) { s._g = 0; }
+    if ($('#mmCanvas', s)) runMatrix(n >= 1);
+    $$('.qline .tok', s).forEach(t => { const k = t.dataset.k; t.className = 'tok' + ((k === 'cve' && n >= 1) || (k === 'att' && n >= 2) || (k === 'ioc' && n >= 3) ? ' hit-' + k : ''); });
+    const bm = $('#bm25f', s); if (bm) bm.classList.toggle('on-hl', n === 0 || n >= 1);
+    const tm = $('.timer', s); if (tm) { tm.style.transition = 'none'; tm.style.strokeDashoffset = '0'; if (n >= 4) setTimeout(() => { tm.style.transition = 'stroke-dashoffset 20s linear'; tm.style.strokeDashoffset = '390'; }, 50); }
+  }
+  enter(s) {
+    if (s.id === 's-title') startPulses($('#titleSch'));
+    if (s.id === 's-end') startPulses($('#endSch'));
+    if ($('#ngram', s)) runNgram(true);
+    $$('[data-count]', s).forEach(el => el._done = false);
+    $$('pre[data-type]', s).forEach(pre => pre._typed = false);
+  }
+  leave(s) {
+    if ($('#ngram', s)) runNgram(false);
+    if ($('#mmCanvas', s)) runMatrix(false);
+  }
+}
+
+/* ===========================================
+   INLINE EDITING (E) — edit text in place; Ctrl+S downloads the edited file
+   =========================================== */
+const editor = {
+  isActive: false,
+  toggleEditMode() {
+    this.isActive = !this.isActive; document.body.classList.toggle('editing', this.isActive);
+    $('#editToggle').classList.toggle('active', this.isActive);
+    $$('.slide h1, .slide h2, .slide .note, .slide .lede, .slide .lbl, .slide .big, .slide .ann span, .slide .det .code').forEach(el => el.contentEditable = this.isActive ? 'true' : 'false');
+  },
+  save() {
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML.replace(/ contenteditable="(true|false)"/g, '');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = 'threat-retrieval-matching.html'; a.click();
+  }
+};
+(function setupEditing() {
+  const hz = $('.edit-hotzone'), bt = $('#editToggle'); let hide = null;
+  bt.addEventListener('click', () => editor.toggleEditMode());
+  hz.addEventListener('mouseenter', () => { clearTimeout(hide); bt.classList.add('show'); });
+  hz.addEventListener('mouseleave', () => { hide = setTimeout(() => { if (!editor.isActive) bt.classList.remove('show'); }, 400); });
+  bt.addEventListener('mouseenter', () => clearTimeout(hide));
+  bt.addEventListener('mouseleave', () => { hide = setTimeout(() => { if (!editor.isActive) bt.classList.remove('show'); }, 400); });
+  hz.addEventListener('click', () => editor.toggleEditMode());
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.save(); }
+  });
+})();
+
+/* ===========================================
+   BOOT
+   =========================================== */
+$$('pre.j[data-raw]').forEach(colorJSON);
+buildSchematic($('#titleSch')); buildSchematic($('#endSch'));
+buildSources(); buildRecord(); buildFTS(); buildBM25(); buildVecStack(); buildATT(); buildGazetteer();
+buildProfile(); buildNgram(); buildNickSrc(); buildBA(); buildRRF(); buildATTResults();
+buildLadder(); buildSigmoid(); buildTraining(); buildSankey(); buildCutoffs(); buildPoC(); buildRules(); buildDots(); buildPoCRes(); buildRoutes(); buildAppendix();
+drawVector(0);
+document.fonts.ready.then(() => { window.deck = new SlidePresentation(); });
+</script>
+</body>
+</html>

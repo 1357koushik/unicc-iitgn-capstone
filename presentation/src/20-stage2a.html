@@ -1,0 +1,362 @@
+
+<!-- ============================================================
+     10 · STAGE 2 — a query arrives at the FastAPI server; the input format
+     ============================================================ -->
+<section class="slide" data-stage="6">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>When a query is given by <em>Team 3</em></h2></div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <g class="in" style="--d:.2s"><rect class="nd" x="88" y="290" width="240" height="120"/><text class="t-d" x="110" y="332">client</text><text class="t-big" x="110" y="388" style="font-size:52px">TEAM 3</text></g>
+    <path class="w amb s s-d" data-s="1" style="--len:700" d="M328 350 L 1010 350"/>
+    <g class="s s-f" data-s="1">
+      <text class="t-a" x="380" y="330" style="font-size:22px">POST /api/v1/threats/match</text>
+      <text class="t-d" x="380" y="388">a JSON body</text>
+      <circle class="pulse" r="6"><animateMotion dur="1.4s" repeatCount="indefinite" path="M328 350 L 1010 350"/></circle>
+      <rect class="nd amb" x="1010" y="270" width="420" height="160"/>
+      <text class="t-d" x="1034" y="312">an HTTP server built with</text>
+      <text class="t-big" x="1034" y="372" style="font-size:56px">FASTAPI</text>
+      <text class="t-d" x="1034" y="408">on the IITGN server</text></g>
+  </svg>
+  <!-- input format, annotated -->
+  <div class="s" data-s="2" style="left:88px;top:500px;width:900px">
+    <div class="panel"><div class="bar"><span class="verb">POST</span><span>/api/v1/threats/match · input format</span></div>
+<pre class="j" data-raw style="--jfs:24px">{
+  "query": "EternalBlue patch status for our servers",
+  "top_k": 3,
+  "include_pocs": false,
+  "include_techniques": null,
+  "alpha": 0.5
+}</pre></div>
+  </div>
+  <div class="s s-r" data-s="3" style="left:1050px;top:500px;width:790px" id="inAnn">
+    <div class="ann"><span class="k">query</span><span>the threat text or incident report</span></div>
+    <div class="ann"><span class="k">top_k</span><span>how many results to return <i class="dim">(default 5)</i></span></div>
+    <div class="ann"><span class="k">include_pocs</span><span>also search public PoCs <i class="dim">(default false)</i></span></div>
+    <div class="ann"><span class="k">include_techniques</span><span>also rank ATT&amp;CK techniques <i class="dim">(null = server default: on)</i></span></div>
+    <div class="ann off"><span class="k">alpha</span><span>accepted but <b class="red">ignored in v2</b></span></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     11 · ONE REAL REQUEST AND RESPONSE (live server, 2026-11-18)
+     ============================================================ -->
+<section class="slide" data-stage="6">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>A sample query, <em>request and response</em></h2></div>
+  <div class="in" style="left:88px;top:262px;width:620px;--d:.2s">
+    <div class="panel"><div class="bar"><span class="verb">POST</span><span>/api/v1/threats/match</span></div>
+<pre class="j" data-raw style="--jfs:22px">{
+  "query": "EternalBlue patch status
+            for our servers",
+  "top_k": 3
+}</pre></div>
+    <div class="note" style="margin-top:22px;font-size:21px">Live server, 2026-11-18. Fields shown as <span class="mono dim">also:</span> are present but folded here. Press <b class="amb">N</b> for the full JSON.</div>
+    <div class="s" data-s="1" style="margin-top:26px"><div class="lbl">pipeline_profile (ms)</div><div id="profBars" style="margin-top:10px"></div></div>
+  </div>
+  <div class="s s-f" data-s="1" style="left:760px;top:236px;width:1072px">
+    <div class="panel"><div class="bar"><span>Response</span><span class="ok200">200 OK</span></div>
+<pre class="j" data-raw data-type data-hl-s="2:matched_names|NICKNAME|surface;3:composite_score|confidence_tier;4:attack_techniques|stix_relationships" style="--jfs:15.5px">{"query_threat_id": "46d9fe40-7fa1-47d3-a589-761eeb745d76",
+ "pipeline_version": "v2", "deadline_exceeded": false,
+ "top_matches": [
+  {"rank": 1, "chunk_id": "CVE-2017-0144",
+   "composite_score": 0.8635, "confidence_tier": "PARTIAL",
+   "match_type": "NICKNAME", "matched_names": ["EternalBlue"],
+   "calibrated": true, "model_version": "c7",
+   "tier_basis": "CALIBRATED_LOGISTIC_REGRESSION",
+   "cisa_kev": true, "epss_score": 0.9923,
+   "stix_relationships": ["exploited-by:attack:S0260",
+      "exploited-by:attack:S0532", "exploited-by:attack:T1210"],
+   "citations": [{"doc_id": "CVE-2017-0144", "source_org": "nvd,cve_list,kev,epss",
+      "published_date": "2017-03-17", "provenance_status": "VERIFIED",
+      "text_snippet": "The SMBv1 server in Microsoft Windows Vista SP2; ..."}],
+   // also: evidence_breakdown, attribution, pocs, degraded, sources_found, ...
+  },
+  {"rank": 2, "chunk_id": "CVE-2017-0148", "composite_score": 0.0549,
+    "confidence_tier": "UNSUPPORTED", // same fields
+  },
+  {"rank": 3, "chunk_id": "CVE-2026-33522", "composite_score": 0.1205,
+    "confidence_tier": "WEAK", // same fields
+  }],
+ "attack_techniques": [ // 10 items; first:
+   {"technique_id": "T1210", "rank": 1, "name": "Exploitation of Remote Services"}],
+ "nicknames": [{"surface": "EternalBlue", "cves": ["CVE-2017-0144"],
+   "sources": ["exploitdb", "metasploit_modules", "poc_in_github", "wikidata"]}],
+ "skipped_stages": [], "notices": [], "degraded_components": []}</pre></div>
+  </div>
+<aside class="notes" data-src="notes-match.txt"></aside>
+</section>
+<!-- ============================================================
+     12 · READING THE QUERY — detectors fire on a real query (local run, same builds)
+     ============================================================ -->
+<section class="slide" data-stage="7">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>First we <em>read the query</em></h2></div>
+  <div class="in" style="left:88px;top:262px;--d:.2s"><div class="lbl">A real query</div></div>
+  <div class="in qline" style="left:88px;top:300px;--d:.3s" id="qline">
+    <span class="tok" data-k="cve">cve 2024-45593</span> and <span class="tok" data-k="cve">CVE_2017_0144</span> used by <span class="tok" data-k="att">APT29</span> from <span class="tok" data-k="ioc">185.220.101.4</span>
+  </div>
+  <!-- three detectors -->
+  <div class="det s" data-s="1" style="left:88px;top:470px">
+    <div class="lbl amb">Regular expression · CVE IDs</div>
+    <div class="note">also accepts loose forms</div>
+    <div class="code" style="margin-top:10px">cve 2024-45593 <span class="amb">→</span> CVE-2024-45593<br>CVE_2017_0144 <span class="amb">→</span> CVE-2017-0144</div>
+  </div>
+  <div class="det s" data-s="2" style="left:700px;top:470px">
+    <div class="lbl amb">Gazetteer · ATT&amp;CK IDs and names</div>
+    <div class="note">3,042 names and aliases</div>
+    <div class="code" style="margin-top:10px">APT29 <span class="amb">→</span> attack:G0016</div>
+  </div>
+  <div class="det s" data-s="3" style="left:1270px;top:470px;width:560px">
+    <div class="lbl red">Regular expressions · IPs, hashes, domains</div>
+    <div class="note">only to give a notice: our data has no IOC data</div>
+    <div class="code" style="margin-top:10px;font-size:19px">185.220.101.4 <span class="red">→</span> no_ioc_data_in_corpus</div>
+  </div>
+  <div class="s" data-s="4" style="left:88px;top:690px;width:1744px">
+    <div class="panel" style="display:grid;grid-template-columns:1fr 1fr;gap:36px"><div>
+      <div class="bar"><span>top_matches</span></div>
+<pre class="j" data-raw style="--jfs:18px">rank 1  CVE-2024-45593  "EXACT"        EXACT_ID
+rank 2  CVE-2017-0144   "EXACT"        EXACT_ID
+rank 3  attack:G0016    "WEAK"         ATTACK_ENTITY  ["APT29"]
+rank 4  attack:S0512    "UNSUPPORTED"  RETRIEVAL
+rank 5  attack:S0048    "UNSUPPORTED"  RETRIEVAL</pre></div><div>
+      <div class="bar"><span>notices</span></div>
+<pre class="j" data-raw style="--jfs:18px">[{"code": "no_ioc_data_in_corpus",
+  "values": ["185.220.101.4"],
+  "detail": "hashes, IPs and domains are not covered
+             by the CVE and ATT&amp;CK corpus"}]</pre></div></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     13 · NICKNAMES — every 1–6 word phrase checked against 589 nicknames
+     ============================================================ -->
+<section class="slide" data-stage="7">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>Phrases checked against <em>589 nicknames</em></h2>
+    <p class="lede">Every phrase of 1 to 6 words in the query is checked against 589 vulnerability nicknames.</p></div>
+  <div class="in" style="left:88px;top:300px;--d:.2s;width:1744px">
+    <div class="lbl">Sliding window over the query</div>
+    <div id="ngram" style="margin-top:20px"></div>
+  </div>
+  <div class="s" data-s="1" style="left:88px;top:560px;width:820px">
+    <div class="lbl">Where the nicknames come from</div>
+    <div id="nickSrc" style="margin-top:14px"></div>
+    <div class="note" style="margin-top:14px">Examples: <b>EternalBlue</b>, <b>Log4Shell</b></div>
+  </div>
+  <div class="s s-r" data-s="2" style="left:1000px;top:560px;width:830px">
+    <div class="lbl">A match: every CVE of that name becomes a candidate</div>
+    <svg viewBox="0 0 830 200" style="width:830px;height:200px;margin-top:12px">
+      <rect class="nd amb" x="0" y="50" width="280" height="96"/><text class="t-big" x="22" y="114" style="font-size:44px">EternalBlue</text>
+      <path class="w amb" d="M280 98 L 470 98"/><circle class="pulse" r="5"><animateMotion dur="1.2s" repeatCount="indefinite" path="M280 98 L 470 98"/></circle>
+      <rect class="nd" x="470" y="50" width="340" height="96"/><text class="t-l" x="492" y="94" style="font-size:26px">CVE-2017-0144</text><text class="t-d" x="492" y="124">candidate</text>
+    </svg>
+    <div class="code" style="font-size:16px;color:var(--dim)">"sources": ["exploitdb", "metasploit_modules", "poc_in_github", "wikidata"]</div>
+  </div>
+  <div class="s" data-s="3" style="left:88px;top:860px;width:1744px">
+    <div class="rare"><span class="lbl">Rarity, used later by BM25 ·</span>
+      <span class="code">eternalblue</span><span class="rbar"><i style="width:2%"></i></span><span class="code amb">10 documents</span>
+      <span class="code" style="margin-left:40px">server</span><span class="rbar"><i style="width:100%"></i></span><span class="code">54,915 documents</span></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     14 · EXACT LOOKUP — primary key, EXACT, not_in_corpus; three real lookups
+     ============================================================ -->
+<section class="slide" data-stage="8">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>Then the <em>exact lookup</em> with SQLite</h2></div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <g class="in" style="--d:.2s">
+      <rect class="nd amb" x="88" y="270" width="300" height="90"/><text class="t-l" x="110" y="324" style="font-size:26px">CVE-2017-0144</text>
+      <path class="w amb" d="M388 315 L 520 315"/><text class="t-d" x="400" y="300">primary key</text>
+      <rect class="nd" x="520" y="250" width="440" height="130"/>
+      <g stroke="var(--wire)" stroke-width="1"><line x1="520" y1="282" x2="960" y2="282"/><line x1="520" y1="314" x2="960" y2="314"/><line x1="520" y1="346" x2="960" y2="346"/></g>
+      <rect x="521" y="283" width="438" height="30" fill="var(--amber-d)"/>
+      <text class="t-d" x="536" y="274" style="font-size:14px">CVE store</text><text class="t-l" x="536" y="305" style="font-size:18px">CVE-2017-0144</text>
+      <path class="w amb" d="M960 298 L 1080 298"/>
+      <rect class="nd amb" x="1080" y="262" width="200" height="72"/><text class="t-big" x="1106" y="316" style="font-size:44px;fill:var(--amber)">EXACT</text>
+    </g>
+    <g class="s s-f" data-s="5">
+      <path class="w red w dash" d="M388 330 C 440 420, 1000 420, 1080 420"/>
+      <rect class="nd red" x="1080" y="386" width="330" height="68"/><text class="t-r" x="1100" y="430" style="font-size:22px">not_in_corpus</text>
+    </g>
+  </svg>
+  <div class="note s" data-s="5" style="left:1440px;top:384px;width:400px;font-size:20px">A CVE ID that is well formed but not in our data gets the notice <b class="red">not_in_corpus</b>.</div>
+  <div class="s" data-s="1" style="left:88px;top:500px;width:560px"><div class="panel"><div class="bar"><span class="verb get">GET</span><span>?value=CVE-2017-0144</span></div>
+<pre class="j" data-raw style="--jfs:17px">{"target": "CVE-2017-0144",
+ "matches": [{
+   "chunk_id": "CVE-2017-0144",
+   "matched_field": "cve_id",
+   "matched_value": "CVE-2017-0144",
+   "doc_id": "CVE-2017-0144"}],
+ "not_in_corpus": []}</pre></div></div>
+  <div class="s" data-s="2" style="left:680px;top:500px;width:560px"><div class="panel"><div class="bar"><span class="verb get">GET</span><span>?value=EternalBlue</span></div>
+<pre class="j" data-raw style="--jfs:17px">{"target": "EternalBlue",
+ "matches": [{
+   "chunk_id": "CVE-2017-0144",
+   "matched_field": "alias",
+   "matched_value": "EternalBlue",
+   "doc_id": "CVE-2017-0144"}],
+ "not_in_corpus": []}</pre></div></div>
+  <div class="s" data-s="3" style="left:1272px;top:500px;width:560px"><div class="panel"><div class="bar"><span class="verb get">GET</span><span>?value=APT29</span></div>
+<pre class="j" data-raw style="--jfs:17px">{"target": "APT29",
+ "matches": [{
+   "chunk_id": "attack:G0016",
+   "matched_field": "attack_anywhere",
+   "matched_value": "APT29",
+   "doc_id": "attack:G0016"}],
+ "not_in_corpus": []}</pre></div></div>
+  <div class="s" data-s="4" style="left:88px;top:860px;width:1744px"><div class="code" style="font-size:19px;color:var(--dim)">GET /api/v1/entities/lookup<span class="amb">?value=</span>… &nbsp;·&nbsp; a CVE ID, a nickname, an ATT&amp;CK ID or an ATT&amp;CK name</div></div>
+  <div class="s" data-s="5" style="left:88px;top:910px;width:1744px"><div class="code" style="font-size:19px;color:var(--dim)">GET ?value=CVE-2099-12345 &nbsp;→&nbsp; {"target": "CVE-2099-12345", "matches": [], <span class="red">"not_in_corpus": ["CVE-2099-12345"]</span>}</div></div>
+</section>
+
+<!-- ============================================================
+     15 · NICKNAMES BEFORE AND AFTER — 99 dev nickname questions
+     ============================================================ -->
+<section class="slide" data-stage="8">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>Nicknames: <em>before and after</em></h2>
+    <p class="lede">On our 99 dev nickname questions. Before = only keyword plus meaning search; after = with the nickname route added.</p></div>
+  <div id="baBars" style="left:88px;top:360px;width:1060px"></div>
+  <div class="s s-r" data-s="5" style="left:1250px;top:360px;width:580px">
+    <div class="lbl">Wikidata names on top of our own store names</div>
+    <div class="note" style="margin-top:8px">Questions where the nickname route finds the right CVE</div>
+    <div id="dots99" style="margin-top:18px"></div>
+    <div style="display:flex;align-items:baseline;gap:22px;margin-top:16px"><span class="big dim" style="--fs:76px">48</span><span class="big amb" style="--fs:40px">→</span><span class="big amb" style="--fs:96px">64</span><span class="lbl">of 99</span></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     16 · KEYWORD + MEANING SEARCH — top 100 each; matrix × q; cosine
+     ============================================================ -->
+<section class="slide" data-stage="9">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>Then <em>keyword search</em> and <em class="ice" style="color:var(--ice)">meaning search</em></h2></div>
+  <!-- keyword lane -->
+  <div class="in lane" style="left:88px;top:270px;width:1744px;--d:.2s">
+    <span class="lbl amb" style="width:300px">Keyword search</span>
+    <span class="code">BM25 over the word index</span><span class="arrow amb">→</span><span class="big amb" style="--fs:56px">top 100</span><span class="code dim">documents</span>
+  </div>
+  <!-- meaning lane: q × matrix -->
+  <div class="s" data-s="1" style="left:88px;top:380px;width:1744px">
+    <div class="lane"><span class="lbl ice" style="width:300px">Meaning search</span><span class="code">the query becomes one vector <b class="ice">q</b>, multiplied with the whole matrix in RAM</span></div>
+  </div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <g class="s s-f" data-s="1">
+      <text class="t-d" x="88" y="500">matrix · 406,840 × 1,024</text>
+      <rect x="88" y="512" width="520" height="400" fill="none" stroke="var(--ice)" stroke-width="1.5"/>
+      <text class="t-big" x="650" y="730" style="font-size:72px;fill:var(--dim)">×</text>
+      <text class="t-d" x="730" y="500">q · 1,024</text>
+      <rect x="730" y="512" width="34" height="400" fill="none" stroke="var(--ice)" stroke-width="1.5"/>
+      <text class="t-big" x="800" y="730" style="font-size:72px;fill:var(--dim)">=</text>
+      <text class="t-d" x="880" y="500">a score for every document</text>
+      <rect x="880" y="512" width="34" height="400" fill="none" stroke="var(--ice)" stroke-width="1.5"/>
+    </g>
+  </svg>
+  <canvas class="s s-f" data-s="1" id="mmCanvas" width="830" height="400" style="left:88px;top:512px;width:830px;height:400px"></canvas>
+  <div class="s s-r" data-s="2" style="left:1060px;top:540px;width:770px">
+    <div class="lbl">Cosine similarity, with all 406,840 documents at once</div>
+    <div class="formula" style="margin-top:16px">
+      <span>cos(q, d) =</span>
+      <span class="frac"><span>q · d</span><span>‖q‖ ‖d‖</span></span>
+      <span class="s s-f" data-s="3">= <b class="ice">q · d</b></span>
+    </div>
+    <div class="note s" data-s="3" style="margin-top:14px">All our vectors have length 1, so it is just <b>q · d</b>.</div>
+  </div>
+  <div class="s" data-s="4" style="left:1060px;top:800px;width:770px;display:flex;gap:56px;align-items:flex-end">
+    <div><div class="big ice" style="--fs:64px">top 100</div><div class="lbl">documents</div></div>
+    <div><div class="big" style="--fs:64px">exact</div><div class="lbl">no approximation</div></div>
+    <div><div class="big ice" style="--fs:64px">25 ms</div><div class="lbl">at p95</div></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     17 · RECIPROCAL RANK FUSION — two real ranked lists merged (local run, same builds)
+     ============================================================ -->
+<section class="slide" data-stage="9">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>Merged by <em>reciprocal rank fusion</em></h2></div>
+  <div class="in" style="left:88px;top:250px;width:1744px;--d:.2s">
+    <div class="formula big-f">score = <span class="frac"><span>1</span><span>2 + <b class="amb">keyword rank</b></span></span> + <span class="frac"><span>0.35</span><span>2 + <b class="ice">meaning rank</b></span></span>
+      <span class="note" style="margin-left:40px;font-size:22px;align-self:center">the <b>2</b> and <b>0.35</b> were tuned on our <b>1,489</b> dev questions</span></div>
+  </div>
+  <div class="s" data-s="1" style="left:88px;top:432px" ><div class="lbl">Real query · “attackers send crafted SMB packets to run code remotely on Windows servers”</div></div>
+  <svg id="rrfSvg" viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px"></svg>
+  <div class="s s-r" data-s="4" style="left:1360px;top:470px;width:472px"><div class="panel"><div class="bar"><span class="verb">POST</span><span>/api/v1/search/hybrid</span></div>
+<pre class="j" data-raw style="--jfs:15px">{"query": "attackers send crafted SMB
+   packets to run code remotely on
+   Windows servers",
+ "pipeline_version": "v2",
+ "results": [
+  {"chunk_id": "CVE-2017-0148",
+   "fused_rank": 1, "lexical_rank": 1,
+   "dense_rank": 6, "dense_score": 0.8037,
+   "route": "fused"},
+  {"chunk_id": "CVE-2017-0145",
+   "fused_rank": 2, "lexical_rank": 2,
+   "dense_rank": 3, "dense_score": 0.8089},
+  {"chunk_id": "CVE-2017-0144",
+   "fused_rank": 3, "lexical_rank": 3,
+   "dense_rank": 2, ...},
+  // ranks 4 and 5: CVE-2017-0143, -0146
+ ]}</pre></div></div>
+</section>
+
+<!-- ============================================================
+     18 · ATT&CK IN THE RESULTS — same search, and stix_relationships on every CVE
+     ============================================================ -->
+<section class="slide" data-stage="10">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>Then the <em>knowledge database</em></h2></div>
+  <div class="in" style="left:88px;top:250px;width:820px;--d:.2s">
+    <div class="note">ATT&amp;CK objects are searched in the <b>same keyword and meaning search</b> together with CVEs, so a group like <b class="amb">attack:G0032</b> can come as a result.</div>
+  </div>
+  <div class="s" data-s="1" style="left:88px;top:420px;width:820px">
+    <div class="lbl">Real query · “Lazarus Group attacks on banks” · /search/hybrid</div>
+    <div id="lazList" style="margin-top:14px"></div>
+  </div>
+  <div class="s s-r" data-s="2" style="left:1000px;top:250px;width:830px">
+    <div class="note">Every CVE result also carries its ATT&amp;CK links in <b class="mono">stix_relationships</b>.</div>
+  </div>
+  <svg class="s s-f" data-s="2" viewBox="0 0 830 600" style="left:1000px;top:380px;width:830px;height:600px" id="stixSvg"></svg>
+</section>
+
+<!-- ============================================================
+     19 · TECHNIQUE SEARCH — 3 retrievers over 706 techniques + 17,636 procedures → RRF
+     ============================================================ -->
+<section class="slide" data-stage="10">
+  <div class="hd"><div class="sec">Stage 2 · answering a query</div><h2>Separately: a <em>technique search</em></h2>
+    <p class="lede">It answers which ATT&amp;CK techniques the query describes.</p></div>
+  <svg viewBox="0 0 1920 1080" style="left:0;top:0;width:1920px;height:1080px">
+    <g class="in" style="--d:.2s">
+      <rect class="nd" x="88" y="390" width="330" height="96"/><text class="t-big" x="110" y="452" style="font-size:52px">706</text><text class="t-d" x="230" y="446">technique</text><text class="t-d" x="230" y="466">descriptions</text>
+      <rect class="nd" x="88" y="520" width="330" height="96"/><text class="t-big" x="110" y="582" style="font-size:52px">17,636</text><text class="t-d" x="290" y="576">procedure</text><text class="t-d" x="290" y="596">examples</text>
+    </g>
+    <g class="s s-f" data-s="1">
+      <path class="w" d="M418 500 C 480 500, 480 380, 560 380"/><path class="w" d="M418 505 L 560 505"/><path class="w" d="M418 510 C 480 510, 480 630, 560 630"/>
+      <rect class="nd amb" x="560" y="340" width="330" height="80"/><text class="t-l" x="582" y="388" style="font-size:22px">keyword</text>
+      <rect class="nd ice" x="560" y="465" width="330" height="80"/><text class="t-l" x="582" y="513" style="font-size:22px">bge-large</text>
+      <rect class="nd ice" x="560" y="590" width="330" height="80"/><text class="t-l" x="582" y="638" style="font-size:22px">Qwen3-Embedding-0.6B</text>
+    </g>
+    <g class="s s-f" data-s="2">
+      <path class="w amb" d="M890 380 C 960 380, 960 505, 1030 505"/><path class="w ice" d="M890 505 L 1030 505"/><path class="w ice" d="M890 630 C 960 630, 960 505, 1030 505"/>
+      <rect class="nd amb" x="1030" y="455" width="150" height="100"/><text class="t-big" x="1062" y="522" style="font-size:44px;fill:var(--amber)">RRF</text>
+      <path class="w amb" d="M1180 505 L 1250 505"/>
+      <text class="t-d" x="1030" y="590">reciprocal rank fusion</text>
+    </g>
+  </svg>
+  <div class="s s-r" data-s="3" style="left:1250px;top:300px;width:582px"><div class="panel"><div class="bar"><span>field</span><span class="amb">attack_techniques</span></div>
+<pre class="j" data-raw data-hl-s="4:T1210" style="--jfs:15.5px">"attack_techniques": [
+ {"technique_id": "T1210", "rank": 1,
+  "name": "Exploitation of Remote
+           Services",
+  "evidence": "Wizard Spider has exploited
+   or attempted to exploit Zerologon
+   (CVE-2020-1472) and EternalBlue
+   (MS17-010) vulnerabilities."},
+ {"technique_id": "T1046", "rank": 2,
+  "name": "Network Service Discovery",
+  "evidence": "Ramsay can scan for systems
+   that are vulnerable to the
+   EternalBlue exploit."},
+ {"technique_id": "T1595.002", "rank": 3,
+  "name": "Active Scanning: Vulnerability
+           Scanning", ...},
+ // ... 10 items in all
+]</pre></div></div>
+  <div class="s" data-s="4" style="left:88px;top:740px;width:1100px">
+    <div class="lbl">Query “EternalBlue patch status for our servers” · first technique</div>
+    <div style="display:flex;align-items:baseline;gap:26px;margin-top:10px"><span class="big amb" style="--fs:110px">T1210</span><span class="big" style="--fs:52px">Exploitation of Remote Services</span></div>
+  </div>
+</section>

@@ -1,0 +1,323 @@
+Full request and response, live server, 2026-11-18.
+POST /api/v1/threats/match
+{
+ "query": "EternalBlue patch status for our servers",
+ "top_k": 3
+}
+
+Response 200:
+{
+ "query_threat_id": "46d9fe40-7fa1-47d3-a589-761eeb745d76",
+ "top_matches": [
+  {
+   "rank": 1,
+   "chunk_id": "CVE-2017-0144",
+   "composite_score": 0.8635,
+   "confidence_tier": "PARTIAL",
+   "evidence_breakdown": {
+    "ioc_similarity": 0.0,
+    "cve_similarity": 0.0,
+    "ttp_similarity": 0.0,
+    "semantic_similarity": null,
+    "features": {
+     "has_cve": 0.0,
+     "has_ioc": 0.0,
+     "has_ttp": 0.0,
+     "cve_coverage": 0.0,
+     "ioc_coverage": 0.0,
+     "ttp_coverage": 0.0,
+     "reranker_score": 0.0,
+     "bm25_norm_score": 0.0,
+     "inter_cve_cov": 0.0,
+     "inter_ioc_cov": 0.0,
+     "inter_ttp_cov": 0.0,
+     "inter_reranker": 0.0,
+     "lexical_rank": 1,
+     "fused_rank": 1
+    }
+   },
+   "attribution": {
+    "matching_iocs": [],
+    "matching_cves": [],
+    "shared_malware": [],
+    "matching_mitre_techniques": []
+   },
+   "stix_relationships": [
+    "exploited-by:attack:S0260",
+    "exploited-by:attack:S0532",
+    "exploited-by:attack:T1210"
+   ],
+   "citations": [
+    {
+     "doc_id": "CVE-2017-0144",
+     "doc_title": "CVE-2017-0144",
+     "source_org": "nvd,cve_list,kev,epss",
+     "published_date": "2017-03-17",
+     "page_number": null,
+     "text_snippet": "The SMBv1 server in Microsoft Windows Vista SP2; Windows Server 2008 SP2 and R2 SP1; Windows 7 SP1; Windows 8.1; Windows Server 2012 Gold and R2; Windows RT 8.1; and Windows 10 Gold, 1511, and 1607; and Windows Server 2016 allows remote attackers to execute arbitrary code via crafted packets, aka \"Windows SMB Remote Code Execution Vulnerability.\" This vulnerability is different from those describe",
+     "provenance_status": "VERIFIED"
+    }
+   ],
+   "pocs": [],
+   "match_type": "NICKNAME",
+   "tier_basis": "CALIBRATED_LOGISTIC_REGRESSION",
+   "calibrated": true,
+   "degraded": false,
+   "model_version": "c7",
+   "evidence_record_class": "DESCRIPTION",
+   "sources_found": {
+    "nvd": "present",
+    "cve_list": "present",
+    "kev": "present",
+    "epss": "present"
+   },
+   "corroboration_count": 4,
+   "cisa_kev": true,
+   "epss_score": 0.9923,
+   "matched_names": [
+    "EternalBlue"
+   ],
+   "poc_status": null
+  },
+  {
+   "rank": 2,
+   "chunk_id": "CVE-2017-0148",
+   "composite_score": 0.0549,
+   "confidence_tier": "UNSUPPORTED",
+   "evidence_breakdown": {
+    "ioc_similarity": 0.0,
+    "cve_similarity": 0.0,
+    "ttp_similarity": 0.0,
+    "semantic_similarity": null,
+    "features": {
+     "has_cve": 0.0,
+     "has_ioc": 0.0,
+     "has_ttp": 0.0,
+     "cve_coverage": 0.0,
+     "ioc_coverage": 0.0,
+     "ttp_coverage": 0.0,
+     "reranker_score": 0.0,
+     "bm25_norm_score": 0.0,
+     "inter_cve_cov": 0.0,
+     "inter_ioc_cov": 0.0,
+     "inter_ttp_cov": 0.0,
+     "inter_reranker": 0.0,
+     "lexical_rank": 2,
+     "fused_rank": 2
+    }
+   },
+   "attribution": {
+    "matching_iocs": [],
+    "matching_cves": [],
+    "shared_malware": [],
+    "matching_mitre_techniques": []
+   },
+   "stix_relationships": [],
+   "citations": [
+    {
+     "doc_id": "CVE-2017-0148",
+     "doc_title": "CVE-2017-0148",
+     "source_org": "nvd,cve_list,kev,epss",
+     "published_date": "2017-03-17",
+     "page_number": null,
+     "text_snippet": "The SMBv1 server in Microsoft Windows Vista SP2; Windows Server 2008 SP2 and R2 SP1; Windows 7 SP1; Windows 8.1; Windows Server 2012 Gold and R2; Windows RT 8.1; and Windows 10 Gold, 1511, and 1607; and Windows Server 2016 allows remote attackers to execute arbitrary code via crafted packets, aka \"Windows SMB Remote Code Execution Vulnerability.\" This vulnerability is different from those describe",
+     "provenance_status": "VERIFIED"
+    }
+   ],
+   "pocs": [],
+   "match_type": "RETRIEVAL",
+   "tier_basis": "CALIBRATED_LOGISTIC_REGRESSION",
+   "calibrated": true,
+   "degraded": false,
+   "model_version": "c7",
+   "evidence_record_class": "DESCRIPTION",
+   "sources_found": {
+    "nvd": "present",
+    "cve_list": "present",
+    "kev": "present",
+    "epss": "present"
+   },
+   "corroboration_count": 4,
+   "cisa_kev": true,
+   "epss_score": 0.99373,
+   "matched_names": [],
+   "poc_status": null
+  },
+  {
+   "rank": 3,
+   "chunk_id": "CVE-2026-33522",
+   "composite_score": 0.1205,
+   "confidence_tier": "WEAK",
+   "evidence_breakdown": {
+    "ioc_similarity": 0.0,
+    "cve_similarity": 0.0,
+    "ttp_similarity": 0.0,
+    "semantic_similarity": 0.6190739870071411,
+    "features": {
+     "has_cve": 0.0,
+     "has_ioc": 0.0,
+     "has_ttp": 0.0,
+     "cve_coverage": 0.0,
+     "ioc_coverage": 0.0,
+     "ttp_coverage": 0.0,
+     "reranker_score": 0.0,
+     "bm25_norm_score": 0.0,
+     "inter_cve_cov": 0.0,
+     "inter_ioc_cov": 0.0,
+     "inter_ttp_cov": 0.0,
+     "inter_reranker": 0.0,
+     "dense_cosine": 0.6190739870071411,
+     "lexical_rank": 3,
+     "dense_rank": 86,
+     "fused_rank": 3
+    }
+   },
+   "attribution": {
+    "matching_iocs": [],
+    "matching_cves": [],
+    "shared_malware": [],
+    "matching_mitre_techniques": []
+   },
+   "stix_relationships": [],
+   "citations": [
+    {
+     "doc_id": "CVE-2026-33522",
+     "doc_title": "BUG-000182936 - ArcGIS Server has a security vulnerability.",
+     "source_org": "nvd,cve_list,epss",
+     "published_date": "2026-10-26",
+     "page_number": null,
+     "text_snippet": "Esri ArcGIS Server versions 11.3 to 12.0 ONLY allows a remote, unauthenticated attacker to update service metadata. A patch is provided for ArcGIS Server software in General Availability and Extended support status, which includes versions 12.0, 11.5, and 11.3. Other versions are in mature or retired status, which are not patch eligible. Users working with unlisted versions are advised to upgrade ",
+     "provenance_status": "VERIFIED"
+    }
+   ],
+   "pocs": [],
+   "match_type": "RETRIEVAL",
+   "tier_basis": "CALIBRATED_LOGISTIC_REGRESSION",
+   "calibrated": true,
+   "degraded": false,
+   "model_version": "c7",
+   "evidence_record_class": "DESCRIPTION",
+   "sources_found": {
+    "nvd": "present",
+    "cve_list": "present",
+    "epss": "present"
+   },
+   "corroboration_count": 3,
+   "cisa_kev": false,
+   "epss_score": 0.00288,
+   "matched_names": [],
+   "poc_status": null
+  }
+ ],
+ "pipeline_profile": {
+  "exact_match_ms": 0.09,
+  "vector_database_ms": 53.96,
+  "knowledge_graph_ms": 0.0,
+  "scoring_ms": 0.0,
+  "technique_ms": 362.23,
+  "citation_ms": 0.67,
+  "poc_discovery_ms": 0.0,
+  "total_ms": 417.62
+ },
+ "degraded_components": [],
+ "deadline_exceeded": false,
+ "pipeline_version": "v2",
+ "skipped_stages": [],
+ "notices": [],
+ "nicknames": [
+  {
+   "surface": "EternalBlue",
+   "cves": [
+    "CVE-2017-0144"
+   ],
+   "sources": [
+    "exploitdb",
+    "metasploit_modules",
+    "poc_in_github",
+    "wikidata"
+   ]
+  }
+ ],
+ "attack_techniques": [
+  {
+   "technique_id": "T1210",
+   "doc_id": "attack:T1210",
+   "name": "Exploitation of Remote Services",
+   "rank": 1,
+   "rerank_score": null,
+   "evidence": "Wizard Spider has exploited or attempted to exploit Zerologon (CVE-2020-1472) and EternalBlue (MS17-010) vulnerabilities."
+  },
+  {
+   "technique_id": "T1046",
+   "doc_id": "attack:T1046",
+   "name": "Network Service Discovery",
+   "rank": 2,
+   "rerank_score": null,
+   "evidence": "Ramsay can scan for systems that are vulnerable to the EternalBlue exploit."
+  },
+  {
+   "technique_id": "T1595.002",
+   "doc_id": "attack:T1595.002",
+   "name": "Active Scanning: Vulnerability Scanning",
+   "rank": 3,
+   "rerank_score": null,
+   "evidence": "Magic Hound has conducted widespread scanning to identify public-facing systems vulnerable to CVE-2021-44228 in Log4j and ProxyShell vulnerabilities; CVE-2021-26855, CVE-2021-26857, CVE-2021-26858, and CVE-2021-27065 in on-premises MS Exchange Servers; and CVE-2018-13379 in Fortinet FortiOS SSL VPNs"
+  },
+  {
+   "technique_id": "T1518.001",
+   "doc_id": "attack:T1518.001",
+   "name": "Software Discovery: Security Software Discovery",
+   "rank": 4,
+   "rerank_score": null,
+   "evidence": "SPAWNCHIMERA has checked where SELinux is enabled on the targeted host."
+  },
+  {
+   "technique_id": "T1190",
+   "doc_id": "attack:T1190",
+   "name": "Exploit Public-Facing Application",
+   "rank": 5,
+   "rerank_score": null,
+   "evidence": "Blue Mockingbird has gained initial access by exploiting CVE-2019-18935, a vulnerability within Telerik UI for ASP.NET AJAX."
+  },
+  {
+   "technique_id": "T1055",
+   "doc_id": "attack:T1055",
+   "name": "Process Injection",
+   "rank": 6,
+   "rerank_score": null,
+   "evidence": "APT41 malware TIDYELF loaded the main WINTERLOVE component by injecting it into the iexplore.exe process."
+  },
+  {
+   "technique_id": "T1105",
+   "doc_id": "attack:T1105",
+   "name": "Ingress Tool Transfer",
+   "rank": 7,
+   "rerank_score": null,
+   "evidence": "Tsundere Botnet’s loader component has downloaded the zip file node-v18.17.0-win-x64.zip from the official Node.js website, as well as pm2, a Node.js process management tool."
+  },
+  {
+   "technique_id": "T1082",
+   "doc_id": "attack:T1082",
+   "name": "System Information Discovery",
+   "rank": 8,
+   "rerank_score": null,
+   "evidence": "Elise executes systeminfo after initial communication is made to the remote server."
+  },
+  {
+   "technique_id": "T1068",
+   "doc_id": "attack:T1068",
+   "name": "Exploitation for Privilege Escalation",
+   "rank": 9,
+   "rerank_score": null,
+   "evidence": "CosmicDuke attempts to exploit privilege escalation vulnerabilities CVE-2010-0232 or CVE-2010-4398."
+  },
+  {
+   "technique_id": "T1554",
+   "doc_id": "attack:T1554",
+   "name": "Compromise Host Software Binary",
+   "rank": 10,
+   "rerank_score": null,
+   "evidence": "APT5 has modified legitimate binaries and scripts for Pulse Secure VPNs including the legitimate DSUpgrade.pm file to install the ATRIUM webshell for persistence."
+  }
+ ]
+}
