@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Iterable, Iterator
 
@@ -48,8 +49,31 @@ class Store:
     def __init__(self, build_dir: Path | str):
         self.build_dir = resolve_build(build_dir)
         self.path = self.build_dir / "store.sqlite"
-        self._db = sqlite3.connect(f"file:{self.path.as_posix()}?mode=ro", uri=True, check_same_thread=False)
+        self._uri = f"file:{self.path.as_posix()}?mode=ro"
+        self._local = threading.local()
+        self._conns: list[sqlite3.Connection] = []
+        self._conns_lock = threading.Lock()
+        self._closed = False
+        # Open one connection immediately so missing/unreadable DBs fail at construction time.
+        _ = self._db
         self._manifest: dict | None = None
+
+    @property
+    def _db(self) -> sqlite3.Connection:
+        if self._closed:
+            raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
+        conn = getattr(self._local, "conn", None)
+        if conn is None:
+            # Each thread gets its own read-only connection so concurrent queries never share one handle.
+            # check_same_thread=False only permits close() to tear down worker handles from the owner thread.
+            conn = sqlite3.connect(self._uri, uri=True, check_same_thread=False)
+            with self._conns_lock:
+                if self._closed:
+                    conn.close()
+                    raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
+                self._conns.append(conn)
+            self._local.conn = conn
+        return conn
 
     # ------------------------------------------------------------------ lifecycle
     @classmethod
@@ -57,7 +81,12 @@ class Store:
         return cls(resolve_build(path))
 
     def close(self) -> None:
-        self._db.close()
+        with self._conns_lock:
+            self._closed = True
+            conns, self._conns = self._conns, []
+        for conn in conns:
+            conn.close()
+        self._local = threading.local()
 
     def __enter__(self) -> "Store":
         return self
